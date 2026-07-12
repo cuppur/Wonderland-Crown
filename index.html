@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>奇境王冠</title>
+<link rel="preload" href="./assets/images/fairy-garden-battlefield-v1.png" as="image" />
+<link rel="preload" href="./assets/images/fairy-castle-gate-v1.png" as="image" />
+<link rel="preload" href="./assets/images/fairy-road-stone-texture-v1.png" as="image" />
+<link rel="preload" href="./assets/images/fairy-cannon-barrel-v1.png" as="image" />
+<!-- UI decision: pastel fairy-tale HUD with cards/coins below, tactics at lower left, and all controls outside the road-safe battle zone. -->
+<link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+<div id="app">
+  <div id="game-shell">
+    <canvas id="gameCanvas" aria-label="奇境王冠战场"></canvas>
+    <audio id="bgmAudio" preload="auto" loop src="./assets/audio/BGM.ogg"></audio>
+    <button id="mobileModeBtn" type="button">⛶ 横屏</button>
+
+    <div id="topbar">
+      <div id="playerHud" class="base-hud glass">
+        <div class="crest">♛</div><div class="hud-copy"><div class="hud-title">曙光王庭</div><div class="hp-line"><div id="playerHpFill" class="hp-fill"></div></div><div id="playerHpText" class="hp-text">10000 / 10000</div></div>
+      </div>
+      <div id="centerHud" class="glass"><div id="gameTitle">奇境王冠</div><div id="timer">04:00</div><div id="modeLabel">交汇战线</div></div>
+      <div id="enemyHud" class="base-hud glass">
+        <div class="hud-copy"><div class="hud-title">暮影王庭</div><div class="hp-line"><div id="enemyHpFill" class="hp-fill"></div></div><div id="enemyHpText" class="hp-text">10000 / 10000</div></div><div class="crest">♜</div>
+      </div>
+      <div id="topButtons">
+        <button id="homeBtn" class="system-btn" title="返回首页" aria-label="返回首页"><span class="btn-icon">🏠</span><span class="btn-label">返回首页</span></button>
+        <button id="pauseBtn" class="system-btn" title="暂停对局" aria-label="暂停"><span class="btn-icon">⏸</span><span class="btn-label">暂停</span></button>
+        <button id="audioBtn" class="icon-btn" title="音乐与音效" aria-label="音乐与音效">🔊</button>
+        <button id="reportBtn" class="icon-btn" title="数值报告" aria-label="数值报告">📊</button>
+        <button id="fullBtn" class="icon-btn" title="全屏" aria-label="全屏">⛶</button>
+      </div>
+    </div>
+
+    <div id="actionHint">选择卡牌后，点击任意道路位置部署</div>
+    <div id="pauseBanner">对局已暂停</div>
+
+    <div id="tactical">
+      <button id="potionBtn" class="tactic"><strong>🧪 魔力药水 · 5</strong><small>拖到卡牌：下一只强化 · 20秒</small><div class="cool-mask"></div><div class="cool-label"></div></button>
+      <button id="burstBtn" class="tactic"><strong>💥 爆裂炮阵 · 20</strong><small>选择一路连开10炮 · 20秒</small><div class="cool-mask"></div><div class="cool-label"></div></button>
+    </div>
+
+    <div id="bottomDock" class="glass">
+      <div id="resourceBox" class="glass"><div id="coinText">🟡 20.0</div><div id="coinBar"><div id="coinFill"></div></div><div id="income">金币增长：1 / 秒</div></div>
+      <button class="card" data-type="snake"><div class="card-art">🐍</div><div class="cost">10</div><div class="card-name">毒影蛇</div><div class="card-role">快速刺客</div><div class="cool-mask"></div><div class="cool-label"></div></button>
+      <button class="card" data-type="lion"><div class="card-art">🦁</div><div class="cost">10</div><div class="card-name">圣鬃狮</div><div class="card-role">均衡战士</div><div class="cool-mask"></div><div class="cool-label"></div></button>
+      <button class="card" data-type="elephant"><div class="card-art">🐘</div><div class="cost">10</div><div class="card-name">磐石象</div><div class="card-role">慢速坦克</div><div class="cool-mask"></div><div class="cool-label"></div></button>
+      <button class="card" data-type="dragon"><div class="card-art">🐉</div><div class="cost">15</div><div class="card-name">星焰龙</div><div class="card-role">远程魔法战士</div><div class="cool-mask"></div><div class="cool-label"></div></button>
+    </div>
+    <div id="versionTag">单机战术版 v3.2 · 属性表 20260710</div>
+
+    <div id="menuOverlay" class="overlay">
+      <div class="menu-panel glass">
+        <div class="logo">奇境王冠</div><div class="subtitle">童话战场 · 固定四卡 · 单机对抗</div>
+        <div class="mode-grid">
+          <div class="mode-option" data-mode="straight"><b>三路攻城</b><span>保留原始三条平行路线，战线清晰，适合测试兵种克制与基础平衡。</span></div>
+          <div class="mode-option active" data-mode="cross"><b>交汇战线</b><span>六段道路平滑汇入连续路面：上路通往右下、下路通往右上，中路直行。</span></div>
+        </div>
+        <div class="menu-row"><label>单局时长</label><select id="durationSelect"><option value="180">3 分钟</option><option value="240" selected>4 分钟</option><option value="300">5 分钟</option></select></div>
+        <div class="menu-row"><button id="startBtn" class="primary">进入战场</button><button id="menuReportBtn" class="secondary">查看单位成本价值</button></div>
+        <div class="tips">操作：按住卡牌拖到任意道路位置部署，也保留“点击卡牌→点击道路”。魔力药水要拖到一张卡牌上，强化该卡牌下一次部署的单位；爆裂炮阵可点击或拖到目标道路。<br>城门加农炮会自动锁定最靠近城门的敌军，炮口转向、蓄力和炮弹飞行均可见。</div>
+      </div>
+    </div>
+
+    <div id="reportOverlay" class="overlay hidden">
+      <div id="reportPanel" class="menu-panel glass">
+        <div class="report-title">单位成本价值报告</div>
+        <div class="formula"><b>估算公式（6秒交战窗口）：</b><br>
+          等效DPS =（直伤DPS + 特殊效果DPS）× 群伤系数（单体1.00，群体1.35）<br>
+          持续回复 = 每秒生命回复 + 击杀回血期望（狮子按每10秒参与击杀1次估算）<br>
+          <b>综合价值 = 血量/100 + 等效DPS/10 + 移速/100 + 射程/100 + 持续回复/10</b><br>
+          每金币价值 = 综合价值 ÷ 当前费用。该模型用于发现明显失衡，不等同于真实胜率。
+        </div>
+        <table><thead><tr><th>单位</th><th>直伤DPS</th><th>特殊DPS</th><th>等效DPS</th><th>持续回复/s</th><th>综合价值</th><th>当前费用</th><th>每金币价值</th><th>模型建议费用</th></tr></thead>
+          <tbody id="reportBody">
+            <tr><td>毒影蛇</td><td>50.0</td><td>30.0（毒，6秒窗）</td><td>80.0</td><td>10.0</td><td>14.60</td><td>10</td><td>1.46</td><td>15</td></tr>
+            <tr><td>圣鬃狮</td><td>40.0</td><td>0</td><td>40.0</td><td>20.0</td><td>12.40</td><td>10</td><td>1.24</td><td>12</td></tr>
+            <tr><td>磐石象</td><td>18.75</td><td>10.0（重击）</td><td>38.81（群伤）</td><td>20.0</td><td>15.18</td><td>10</td><td>1.52</td><td>15</td></tr>
+            <tr><td>星焰龙</td><td>25.0</td><td>20.0（燃烧）</td><td>60.75（群伤）</td><td>15.0</td><td>15.18</td><td>15</td><td>1.01</td><td>15</td></tr>
+          </tbody></table>
+        <div id="reportSummary" class="warn"><b>模型结论：</b>最新属性表下，磐石象与毒影蛇的单位金币价值仍较高；星焰龙已接近1.0。本版本严格保留属性表费用，不擅自调价。</div>
+        <div class="menu-row"><button id="closeReportBtn" class="primary">返回</button></div>
+      </div>
+    </div>
+
+    <div id="resultOverlay" class="overlay hidden"><div class="menu-panel glass result-panel"><div id="resultTitle">胜利</div><div id="resultDetail">城门剩余生命值</div><div class="menu-row"><button id="restartBtn" class="primary">重新开始</button><button id="backMenuBtn" class="secondary">返回首页</button></div></div></div>
+  </div>
+  <div id="mobileGate" aria-live="polite"><div class="mobile-gate-card"><strong>请旋转手机至横屏体验</strong><p>横屏后可完整显示三路战场和触控卡牌。</p><button id="mobileEnterBtn" type="button">进入横屏模式</button></div></div>
+</div>
+<script>
+(() => {
+'use strict';
+const W=1280,H=720;
+const MOBILE_INFO={android:/Android/i.test(navigator.userAgent),ios:/iPhone|iPad|iPod/i.test(navigator.userAgent),coarse:matchMedia('(pointer:coarse)').matches,narrow:Math.min(screen.width,screen.height)<=600,handsetViewport:Math.min(innerWidth,innerHeight)<=430&&Math.max(innerWidth,innerHeight)<=950};
+const mobilePerformanceMode=MOBILE_INFO.android||MOBILE_INFO.ios||(MOBILE_INFO.coarse&&MOBILE_INFO.narrow)||MOBILE_INFO.handsetViewport;
+document.documentElement.classList.toggle('mobile-device',mobilePerformanceMode);
+const renderDpr=()=>Math.min(mobilePerformanceMode?1.25:2,window.devicePixelRatio||1);
+const canvas=document.getElementById('gameCanvas');let ctx=canvas.getContext('2d');
+const shell=document.getElementById('game-shell');
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const TAU=Math.PI*2;
+const UNIT_ICONS={snake:'🐍',lion:'🦁',elephant:'🐘',dragon:'🐉'};
+const SCENE_BACKGROUND_URL='./assets/images/fairy-garden-battlefield-v1.png';
+const sceneBackground=new Image();sceneBackground.decoding='async';sceneBackground.src=SCENE_BACKGROUND_URL;
+const CASTLE_SPRITE_URL='./assets/images/fairy-castle-gate-v1.png';
+const castleSprite=new Image();castleSprite.decoding='async';castleSprite.src=CASTLE_SPRITE_URL;
+const ROAD_TEXTURE_URL='./assets/images/fairy-road-stone-texture-v1.png';
+const roadTexture=new Image();roadTexture.decoding='async';roadTexture.src=ROAD_TEXTURE_URL;
+const CANNON_SPRITE_URL='./assets/images/fairy-cannon-barrel-v1.png';
+const cannonSprite=new Image();cannonSprite.decoding='async';cannonSprite.src=CANNON_SPRITE_URL;
+const roadTextureTile=document.createElement('canvas');roadTextureTile.width=192;roadTextureTile.height=192;
+const cannonSpriteTile=document.createElement('canvas');cannonSpriteTile.width=192;cannonSpriteTile.height=96;
+function prepareRoadTexture(){if(!roadTexture.naturalWidth)return false;const tc=roadTextureTile.getContext('2d');tc.clearRect(0,0,192,192);tc.imageSmoothingEnabled=true;tc.imageSmoothingQuality='high';tc.drawImage(roadTexture,0,0,192,192);roadTextureTile.dataset.ready='1';return true;}
+function prepareCannonSprite(){if(!cannonSprite.naturalWidth)return false;const cc=cannonSpriteTile.getContext('2d'),sw=cannonSprite.naturalWidth,sh=cannonSprite.naturalHeight;cc.clearRect(0,0,192,96);cc.imageSmoothingEnabled=true;cc.imageSmoothingQuality='high';cc.drawImage(cannonSprite,sw*.18,sh*.23,sw*.64,sh*.54,0,0,192,96);cannonSpriteTile.dataset.ready='1';return true;}
+const FIELD={roadStart:105,roadEnd:1175,towerLeft:55,towerRight:1225,centerX:640,centerY:360,laneY:[242,360,478]};
+const DEPLOY_SNAP_RADIUS=46;
+const CASTLE_GEOMETRY={wallHalfWidth:46,wallTop:198,wallBottom:522,gateHalfHeights:[23,34,23],platformLength:72,platformHalfWidth:27,spawnGap:30};
+const CANNON_GEOMETRY={mountOffsetY:0,barrelLength:38,baseRadius:20,recoilDistance:4};
+
+const UNIT_DATA={
+ snake:{name:'毒影蛇',cost:10,hp:400,attack:10,speed:100,range:60,interval:.2,cooldown:3,regen:10,aoe:false,size:23,role:'快速刺客',special:'中毒2/s×10秒，可独立叠加'},
+ lion:{name:'圣鬃狮',cost:10,hp:500,attack:20,speed:70,range:70,interval:.5,cooldown:3,regen:10,aoe:false,size:27,role:'均衡战士',special:'参与击杀回复100生命'},
+ elephant:{name:'磐石象',cost:10,hp:800,attack:15,speed:50,range:80,interval:.8,cooldown:3,regen:20,aoe:true,size:32,role:'慢速坦克',special:'每3秒蓄势，下一击造成300%伤害'},
+ dragon:{name:'星焰龙',cost:15,hp:600,attack:30,speed:60,range:100,interval:1,cooldown:5,regen:15,aoe:true,size:29,role:'远程魔法战士',special:'群体燃烧20/s×3秒，刷新不叠加'}
+};
+const POTION={cost:5,cooldown:20};
+const BURST={cost:20,cooldown:20,damage:1000,shots:10};
+const GUARD_CANNON={interval:2,windup:.28,damage:200,rangeFactor:.25};
+const FX_TIMING={cannonSpeed:760,cannonExplosion:.38,burstLead:.02,burstStep:.11,burstExplosion:.48};
+const BURST_VISUAL_DURATION=FX_TIMING.burstLead+(BURST.shots-1)*FX_TIMING.burstStep+FX_TIMING.burstExplosion;
+const BUFFS={
+ snake:{hp:1,attack:1,speed:2,attackSpeed:2,regen:1,poisonDamage:2,poisonDuration:1},
+ lion:{hp:1.3,attack:2,speed:1,attackSpeed:1.3,regen:1,killHeal:2},
+ elephant:{hp:2,attack:1,speed:1,attackSpeed:1,regen:2,heavyDamage:2},
+ dragon:{hp:1.3,attack:1.3,speed:1.3,attackSpeed:1.3,regen:1.3,burnDamage:1.3,burnDuration:1.3}
+};
+
+class AudioManager{
+ constructor(){
+  this.ctx=null;this.master=null;this.muted=false;this.wasBgmPlaying=false;this.pausedTransient=[];
+  this.bgm=$('#bgmAudio');this.bgm.volume=.27;
+  const cannonUrl=new URL('./assets/audio/cannon1.mp3',location.href).href;
+  const burstUrl=new URL('./assets/audio/explosions.mp3',location.href).href;
+  this.cannonVoices=Array.from({length:6},()=>{const a=new Audio(cannonUrl);a.preload='auto';a.volume=.52;a.clipEnd=0;a.visualDuration=0;return a});
+  this.burstVoice=new Audio(burstUrl);this.burstVoice.preload='auto';this.burstVoice.volume=.48;this.burstVoice.clipEnd=0;this.burstVoice.visualDuration=0;this.burstVoice.fallbackDuration=11.740862;
+  this.metrics={bgmPlayAttempts:0,bgmStarted:0,lastBgmError:null,cannonPlayCount:0,cannonSkipped:0,lastCannonVisualDuration:0,burstPlayCount:0,burstSkipped:0,lastBurstVisualDuration:0,lastBurstPlaybackRate:1};
+ }
+ ensureContext(){if(this.ctx){this.ctx.resume().catch(()=>{});return;}const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;this.ctx=new AC();this.master=this.ctx.createGain();this.master.gain.value=this.muted?0:.20;this.master.connect(this.ctx.destination);}
+ playBgm(reset=false){if(reset)try{this.bgm.currentTime=0}catch(_){ }this.bgm.muted=this.muted;this.metrics.bgmPlayAttempts++;this.metrics.lastBgmError=null;const p=this.bgm.play();if(p)p.then(()=>this.metrics.bgmStarted++).catch(e=>{this.metrics.lastBgmError=e?.name||String(e)});}
+ start(reset=false){this.ensureContext();this.playBgm(reset);}
+ tone(freq,dur=.12,type='sine',vol=.08,delay=0){if(!this.ctx||this.muted)return;const t=this.ctx.currentTime+delay,o=this.ctx.createOscillator(),g=this.ctx.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(this.master);o.start(t);o.stop(t+dur+.03)}
+ noise(dur=.05,vol=.05){if(!this.ctx||this.muted)return;const len=Math.floor(this.ctx.sampleRate*dur),buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);const s=this.ctx.createBufferSource(),g=this.ctx.createGain();s.buffer=buf;g.gain.value=vol;s.connect(g);g.connect(this.master);s.start();}
+ sfx(kind){if(!this.ctx||this.muted)return;switch(kind){case'deploy':this.tone(330,.09,'triangle',.08);this.tone(494,.12,'sine',.05,.05);break;case'hit':this.noise(.035,.04);this.tone(120,.06,'square',.025);break;case'potion':this.tone(660,.16,'sine',.08);this.tone(990,.22,'triangle',.05,.06);break;case'death':this.tone(160,.18,'sawtooth',.05);break;case'win':this.tone(392,.25,'triangle',.08);this.tone(494,.25,'triangle',.08,.15);this.tone(659,.5,'triangle',.09,.3);break;}}
+ resetClip(a){a.pause();a.playbackRate=1;a.clipEnd=0;a.visualDuration=0;try{a.currentTime=0}catch(_){ }}
+ playTimed(a,visualDuration,fitWholeFile=false){this.resetClip(a);a.visualDuration=visualDuration;const fullDuration=Number.isFinite(a.duration)&&a.duration>0?a.duration:a.fallbackDuration;if(fitWholeFile&&Number.isFinite(fullDuration)&&fullDuration>0){a.playbackRate=clamp(fullDuration/visualDuration,1,8);a.clipEnd=fullDuration;}else{a.playbackRate=1;a.clipEnd=visualDuration;}a.muted=this.muted;const p=a.play();if(p)p.catch(()=>this.resetClip(a));}
+ updateClips(){for(const a of [...this.cannonVoices,this.burstVoice])if(a.clipEnd>0&&(a.ended||a.currentTime>=a.clipEnd-.012))this.resetClip(a);}
+ playCannon(visualDuration){if(this.muted)return;const voice=this.cannonVoices.find(a=>a.paused||a.ended);if(!voice){this.metrics.cannonSkipped++;return;}const clipped=clamp(visualDuration,.42,.82);this.metrics.cannonPlayCount++;this.metrics.lastCannonVisualDuration=clipped;this.playTimed(voice,clipped,false);}
+ playBurst(visualDuration=BURST_VISUAL_DURATION){if(this.muted)return;if(!this.burstVoice.paused&&!this.burstVoice.ended){this.metrics.burstSkipped++;return;}this.metrics.burstPlayCount++;this.metrics.lastBurstVisualDuration=visualDuration;this.playTimed(this.burstVoice,visualDuration,true);this.metrics.lastBurstPlaybackRate=this.burstVoice.playbackRate;}
+ pauseGame(){this.wasBgmPlaying=!this.bgm.paused;this.bgm.pause();this.pausedTransient=[...this.cannonVoices,this.burstVoice].filter(a=>!a.paused&&!a.ended);this.pausedTransient.forEach(a=>a.pause());if(this.ctx?.state==='running')this.ctx.suspend().catch(()=>{});}
+ resumeGame(){this.ensureContext();if(this.wasBgmPlaying||game.state==='playing')this.playBgm(false);for(const a of this.pausedTransient){a.muted=this.muted;a.play().catch(()=>{});}this.pausedTransient=[];}
+ finishGame(){this.bgm.pause();for(const a of [...this.cannonVoices,this.burstVoice])this.resetClip(a);this.ensureContext();}
+ stopGame(){this.bgm.pause();try{this.bgm.currentTime=0}catch(_){ }for(const a of [...this.cannonVoices,this.burstVoice])this.resetClip(a);this.pausedTransient=[];this.wasBgmPlaying=false;if(this.ctx?.state==='running')this.ctx.suspend().catch(()=>{});}
+ toggle(){this.muted=!this.muted;if(this.master)this.master.gain.value=this.muted?0:.20;for(const a of [this.bgm,...this.cannonVoices,this.burstVoice])a.muted=this.muted;return this.muted;}
+ state(){const active=this.cannonVoices.filter(a=>!a.paused&&!a.ended);return{bgmSrc:this.bgm.currentSrc||this.bgm.src,bgmPaused:this.bgm.paused,bgmTime:this.bgm.currentTime,bgmReady:this.bgm.readyState,cannonSrc:this.cannonVoices[0].src,cannonReady:this.cannonVoices[0].readyState,cannonDuration:this.cannonVoices[0].duration,cannonActiveTimes:active.map(a=>({time:a.currentTime,clipEnd:a.clipEnd,visualDuration:a.visualDuration})),burstSrc:this.burstVoice.src,burstReady:this.burstVoice.readyState,burstDuration:this.burstVoice.duration,burstTime:this.burstVoice.currentTime,burstClipEnd:this.burstVoice.clipEnd,burstVisualDuration:this.burstVoice.visualDuration,burstPlaybackRate:this.burstVoice.playbackRate,activeCannonVoices:active.length,metrics:{...this.metrics}};}
+}
+const audio=new AudioManager();
+
+function syncStaticUI(){
+ for(const [type,d] of Object.entries(UNIT_DATA)){
+  const el=$(`.card[data-type="${type}"]`);if(!el)continue;
+  el.querySelector('.cost').textContent=d.cost;el.querySelector('.card-name').textContent=d.name;el.querySelector('.card-role').textContent=d.role;
+  el.title=`${d.name}｜${d.aoe?'范围内全部100%群伤':'单体伤害'}｜冷却${d.cooldown}秒｜${d.special}`;
+ }
+ $('#potionBtn strong').textContent=`🧪 魔力药水 · ${POTION.cost}`;$('#potionBtn small').textContent=`拖到卡牌：下一只强化 · ${POTION.cooldown}秒`;
+ $('#burstBtn strong').textContent=`💥 爆裂炮阵 · ${BURST.cost}`;$('#burstBtn small').textContent=`一路${BURST.shots}炮 · ${BURST.cooldown}秒 · 每炮${BURST.damage}`;
+ const rows={
+  snake:{special:30,label:'30.0（毒，6秒窗）'},lion:{special:0,label:'0'},elephant:{special:10,label:'10.0（重击）'},dragon:{special:20,label:'20.0（燃烧）'}
+ };
+ $('#reportBody').innerHTML=Object.entries(UNIT_DATA).map(([type,d])=>{const direct=d.attack/d.interval,special=rows[type].special,effective=(direct+special)*(d.aoe?1.35:1),sustain=d.regen+(type==='lion'?10:0),value=d.hp/100+effective/10+d.speed/100+d.range/100+sustain/10;return`<tr><td>${d.name}</td><td>${direct.toFixed(direct%1?2:1)}</td><td>${rows[type].label}</td><td>${effective.toFixed(2)}</td><td>${sustain.toFixed(1)}</td><td>${value.toFixed(2)}</td><td>${d.cost}</td><td>${(value/d.cost).toFixed(2)}</td><td>${Math.round(value)}</td></tr>`}).join('');
+}
+
+class Path{
+ constructor(points){this.points=points;this.segs=[];this.length=0;for(let i=0;i<points.length-1;i++){const a=points[i],b=points[i+1],l=dist(a,b);this.segs.push({a,b,l,start:this.length});this.length+=l;}}
+ at(t){let d=clamp(t,0,1)*this.length;for(const s of this.segs){if(d<=s.start+s.l){const q=(d-s.start)/s.l;return{x:lerp(s.a.x,s.b.x,q),y:lerp(s.a.y,s.b.y,q)};}}return{...this.points[this.points.length-1]};}
+ tangent(t){const e=.002,a=this.at(clamp(t-e,0,1)),b=this.at(clamp(t+e,0,1));return Math.atan2(b.y-a.y,b.x-a.x)}
+ nearestT(p){let best={d:Infinity,t:0};for(let i=0;i<=120;i++){const t=i/120,q=this.at(t),dd=dist(p,q);if(dd<best.d)best={d:dd,t};}return best;}
+}
+
+class Game{
+ constructor(){this.state='menu';this.mode='cross';this.duration=240;this.timeLeft=240;this.paths=[];this.units=[];this.projectiles=[];this.fx=[];this.texts=[];this.spawnHistory=[];this.nextId=1;this.selected=null;this.hoverLane=-1;this.coins={player:20,enemy:20};this.potionArmed={player:null,enemy:null};this.cool={player:{},enemy:{}};this.tacticCool={player:{potion:0,burst:0},enemy:{potion:0,burst:0}};this.towers={};this.aiClock=1;this.last=0;this.grass=[];this.intensity=0;this.pointer={x:0,y:0};this.cannonLaunches=0;this.cannonLaunchesBySide={player:0,enemy:0};this.lastCannonShot=null;this.burstUses=0;this.staticBg=null;this.staticBgDpr=0;this.makeGrass();this.buildPaths();this.resetTowers();}
+ makeGrass(){let seed=14591;const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646},count=mobilePerformanceMode?190:430;for(let i=0;i<count;i++)this.grass.push({x:rnd()*W,y:rnd()*H,r:rnd()*1.7+.3,a:rnd()*.22+.05});}
+ buildPaths(){
+  if(this.mode==='straight')this.paths=FIELD.laneY.map(y=>new Path([{x:FIELD.roadStart,y},{x:315,y},{x:500,y:y+2},{x:640,y},{x:780,y:y-2},{x:965,y},{x:FIELD.roadEnd,y}]));
+  else this.paths=[
+   new Path([{x:FIELD.roadStart,y:250},{x:230,y:250},{x:345,y:260},{x:435,y:282},{x:510,y:315},{x:575,y:343},{x:640,y:360},{x:705,y:377},{x:770,y:405},{x:845,y:438},{x:935,y:460},{x:1050,y:470},{x:FIELD.roadEnd,y:470}]),
+   new Path([{x:FIELD.roadStart,y:360},{x:300,y:360},{x:500,y:362},{x:640,y:360},{x:780,y:358},{x:980,y:360},{x:FIELD.roadEnd,y:360}]),
+   new Path([{x:FIELD.roadStart,y:470},{x:230,y:470},{x:345,y:460},{x:435,y:438},{x:510,y:405},{x:575,y:377},{x:640,y:360},{x:705,y:343},{x:770,y:315},{x:845,y:282},{x:935,y:260},{x:1050,y:250},{x:FIELD.roadEnd,y:250}])
+  ];
+  this.staticBg=null;
+ }
+ resetTowers(){this.towers={player:this.newTower('player'),enemy:this.newTower('enemy')};}
+ newTower(side){return{kind:'tower',side,hp:10000,maxHp:10000,x:side==='player'?FIELD.towerLeft:FIELD.towerRight,y:FIELD.centerY,angle:side==='player'?0:Math.PI,range:(FIELD.towerRight-FIELD.towerLeft)*GUARD_CANNON.rangeFactor,damage:GUARD_CANNON.damage,shotClock:0,windup:0,targetId:null,hitFlash:0,shake:0,recoil:0};}
+  start(){
+   audio.stopGame();this.state='playing';this.timeLeft=this.duration;this.units=[];this.projectiles=[];this.fx=[];this.texts=[];this.spawnHistory=[];this.nextId=1;this.cannonLaunches=0;this.cannonLaunchesBySide={player:0,enemy:0};this.lastCannonShot=null;this.burstUses=0;this.coins={player:20,enemy:20};this.potionArmed={player:null,enemy:null};this.cool={player:{snake:0,lion:0,elephant:0,dragon:0},enemy:{snake:0,lion:0,elephant:0,dragon:0}};this.tacticCool={player:{potion:0,burst:0},enemy:{potion:0,burst:0}};this.aiClock=1.2;this.selected=null;this.buildPaths();this.resetTowers();this.updateHUD();hideAllOverlays();updateSystemButtons();this.hint('拖拽卡牌到任意道路位置部署；药水拖到卡牌强化下一只');audio.start(true);
+ }
+ end(reason='时间结束'){
+  if(this.state!=='playing')return;this.state='ended';let win;if(this.towers.enemy.hp<=0&&this.towers.player.hp<=0)win='draw';else if(this.towers.enemy.hp<=0)win='player';else if(this.towers.player.hp<=0)win='enemy';else if(this.towers.player.hp===this.towers.enemy.hp)win='draw';else win=this.towers.player.hp>this.towers.enemy.hp?'player':'enemy';
+  $('#resultTitle').textContent=win==='player'?'胜利':win==='enemy'?'败北':'平局';$('#resultTitle').style.color=win==='player'?'#fff0ad':win==='enemy'?'#b52d31':'#6a526f';$('#resultDetail').textContent=`${reason} · 我方 ${Math.ceil(this.towers.player.hp)} / 敌方 ${Math.ceil(this.towers.enemy.hp)}`;audio.finishGame();$('#resultOverlay').classList.remove('hidden');updateSystemButtons();if(win==='player')audio.sfx('win');
+ }
+ hint(txt){const e=$('#actionHint');e.textContent=txt;e.classList.add('show');clearTimeout(this.hintTimer);this.hintTimer=setTimeout(()=>e.classList.remove('show'),2300)}
+ select(kind,type=null){this.selected={kind,type};$$('.card,.tactic').forEach(e=>e.classList.remove('selected'));if(kind==='unit')$(`.card[data-type="${type}"]`).classList.add('selected');if(kind==='potion')$('#potionBtn').classList.add('selected');if(kind==='burst')$('#burstBtn').classList.add('selected');this.hint(kind==='unit'?'点击或拖到任意道路位置部署':kind==='potion'?'请把药水拖到一张卡牌上':'点击或拖到一条道路发动10连炮');}
+ clearSelection(){$$('.card,.tactic').forEach(e=>e.classList.remove('selected'));this.selected=null;}
+ deploy(side,type,lane,spawnT=null){const d=UNIT_DATA[type],c=this.coins[side];if(c<d.cost||this.cool[side][type]>0)return false;this.coins[side]-=d.cost;this.cool[side][type]=d.cooldown;const u=this.createUnit(side,type,lane,spawnT);this.spawnHistory.push({side,type,lane,t:u.t,x:u.x,y:u.y,facing:u.facing});if(this.potionArmed[side]===type){this.potionArmed[side]=null;this.buffUnit(u);}this.units.push(u);this.fx.push({kind:'summon',x:u.x,y:u.y,t:.55,max:.55,side});audio.sfx('deploy');return true;}
+ spawnT(side,type,lane){const distance=UNIT_DATA[type].size+CASTLE_GEOMETRY.spawnGap,path=this.paths[lane];return side==='player'?distance/path.length:1-distance/path.length;}
+ cannonPose(t,recoil=t.recoil){const back=CANNON_GEOMETRY.recoilDistance*recoil;return{mountX:t.x-Math.cos(t.angle)*back,mountY:t.y+CANNON_GEOMETRY.mountOffsetY-Math.sin(t.angle)*back,angle:t.angle};}
+ cannonMuzzle(t,recoil=t.recoil){const p=this.cannonPose(t,recoil);return{x:p.mountX+Math.cos(p.angle)*CANNON_GEOMETRY.barrelLength,y:p.mountY+Math.sin(p.angle)*CANNON_GEOMETRY.barrelLength};}
+ createUnit(side,type,lane,spawnT=null){const d=UNIT_DATA[type],t=spawnT==null?this.spawnT(side,type,lane):clamp(spawnT,.02,.98),p=this.paths[lane].at(t);return{kind:'unit',id:this.nextId++,side,type,lane,t,x:p.x,y:p.y,hp:d.hp,maxHp:d.hp,attack:d.attack,speed:d.speed,range:d.range,interval:d.interval,regen:d.regen,size:d.size,visualScale:1,attackClock:Math.random()*.2,attackAnim:0,hitFlash:0,dead:false,buffed:false,contributors:{},poisons:[],burn:0,burnDps:0,charge:0,heavyReady:false,facing:side==='player'?0:Math.PI,bob:Math.random()*TAU};}
+ armPotion(side,type){if(!UNIT_DATA[type]||this.potionArmed[side]||this.coins[side]<POTION.cost||this.tacticCool[side].potion>0)return false;this.coins[side]-=POTION.cost;this.tacticCool[side].potion=POTION.cooldown;this.potionArmed[side]=type;audio.sfx('potion');if(side==='player')this.hint(`药水已喂给${UNIT_DATA[type].name}卡牌：下一只将被强化`);return true;}
+ buffUnit(u){if(!u||u.buffed)return false;const b=BUFFS[u.type],ratio=b.hp;u.maxHp*=ratio;u.hp*=ratio;u.attack*=b.attack;u.speed*=b.speed;u.interval/=b.attackSpeed;u.regen*=b.regen||1;u.visualScale=1.4;u.buffed=true;u.buff=b;this.fx.push({kind:'potion',x:u.x,y:u.y,t:1,max:1});return true;}
+ useBurst(side,lane){if(this.coins[side]<BURST.cost||this.tacticCool[side].burst>0)return false;this.coins[side]-=BURST.cost;this.tacticCool[side].burst=BURST.cooldown;this.burstUses++;for(let i=0;i<BURST.shots;i++){const q=i/(BURST.shots-1),t=side==='player'?lerp(0,.5,q):lerp(1,.5,q),p=this.paths[lane].at(t),delay=i*FX_TIMING.burstStep+FX_TIMING.burstLead;this.fx.push({kind:'burstPending',x:p.x,y:p.y,t:delay,max:delay,side,triggered:false});}audio.playBurst(BURST_VISUAL_DURATION);return true;}
+ pointerDown(p){if(this.state!=='playing'||!this.selected)return;const s=this.selected;if(s.kind==='unit'){
+   const target=this.nearestLanePoint(p);if(target.d>DEPLOY_SNAP_RADIUS){this.hint('请点击道路范围内');return;}if(this.deploy('player',s.type,target.i)){this.clearSelection();}else this.hint('金币不足或卡牌尚未冷却');
+  }else if(s.kind==='potion'){
+   this.hint('请把魔力药水拖到一张卡牌上');
+  }else if(s.kind==='burst'){const lane=this.nearestLane(p,false);if(this.useBurst('player',lane))this.clearSelection();else this.hint('金币不足或炮阵尚未冷却');}
+ }
+ nearestLanePoint(p){let best={i:0,t:0,d:Infinity};for(let i=0;i<this.paths.length;i++){const n=this.paths[i].nearestT(p);if(n.d<best.d)best={i,t:n.t,d:n.d};}return best;}
+ nearestLane(p){return this.nearestLanePoint(p).i;}
+ update(dt){if(this.state!=='playing')return;dt=Math.min(dt,.035);this.timeLeft-=dt;if(this.timeLeft<=0){this.timeLeft=0;this.end('时间结束');return;}
+  this.coins.player+=1*dt;this.coins.enemy+=1*dt;
+  for(const side of ['player','enemy']){for(const k in this.cool[side])this.cool[side][k]=Math.max(0,this.cool[side][k]-dt);for(const k in this.tacticCool[side])this.tacticCool[side][k]=Math.max(0,this.tacticCool[side][k]-dt);}
+  this.updateUnits(dt);this.updateCannons(dt);this.updateProjectiles(dt);this.updateFx(dt);this.updateAI(dt);this.updateHUD();
+  const low=Math.min(this.towers.player.hp/this.towers.player.maxHp,this.towers.enemy.hp/this.towers.enemy.maxHp),time=1-this.timeLeft/this.duration;this.intensity=clamp((1-low)*.65+time*.45,0,1);
+  if(this.towers.player.hp<=0||this.towers.enemy.hp<=0)this.end('城门被摧毁');
+ }
+ updateUnits(dt){
+  for(const u of this.units){if(u.dead)continue;u.attackClock-=dt;u.attackAnim=Math.max(0,u.attackAnim-dt*4);u.hitFlash=Math.max(0,u.hitFlash-dt*6);u.bob+=dt*5;u.charge+=dt;if(u.type==='elephant'&&u.charge>=3)u.heavyReady=true;
+   if(u.regen>0)this.heal(u,u.regen*dt,false);
+   let dot=0;if(u.poisons.length){for(const e of u.poisons){e.t-=dt;dot+=e.dps*dt;}u.poisons=u.poisons.filter(e=>e.t>0);}if(u.burn>0){u.burn-=dt;dot+=u.burnDps*dt;}if(dot>0)this.damage(u,dot,null,'dot',false);
+   if(u.dead)continue;
+   const enemies=this.units.filter(v=>!v.dead&&v.side!==u.side&&Math.hypot(v.x-u.x,v.y-u.y)<=u.range+v.size*.35);
+   let target=null;if(enemies.length)target=enemies.sort((a,b)=>dist(u,a)-dist(u,b))[0];
+   const tower=this.towers[u.side==='player'?'enemy':'player'],gate=this.paths[u.lane].at(u.side==='player'?1:0),td=Math.hypot(gate.x-u.x,gate.y-u.y)-45;
+   if(target){u.facing=Math.atan2(target.y-u.y,target.x-u.x);if(u.attackClock<=0)this.unitAttack(u,target);}
+   else if(td<=u.range){u.facing=Math.atan2(gate.y-u.y,gate.x-u.x);if(u.attackClock<=0)this.unitAttack(u,tower);}
+   else this.moveUnit(u,dt);
+  }
+  this.units=this.units.filter(u=>!u.remove);
+ }
+ moveUnit(u,dt){const dir=u.side==='player'?1:-1,path=this.paths[u.lane];u.t=clamp(u.t+dir*u.speed*dt/path.length,.012,.988);const p=path.at(u.t);u.x=p.x;u.y=p.y;u.facing=path.tangent(u.t)+(dir<0?Math.PI:0);
+ }
+ unitAttack(u,target){u.attackClock=u.interval;u.attackAnim=1;let mult=1;if(u.type==='elephant'&&u.heavyReady){mult=3*(u.buffed?(u.buff.heavyDamage||1):1);u.heavyReady=false;u.charge=0;this.fx.push({kind:'heavy',x:u.x,y:u.y,t:.45,max:.45});}
+  const targets=[];if(target.kind==='tower')targets.push(target);else if(UNIT_DATA[u.type].aoe){for(const v of this.units)if(!v.dead&&v.side!==u.side&&Math.hypot(v.x-u.x,v.y-u.y)<=u.range+v.size*.35)targets.push(v);}else targets.push(target);
+  if(u.type==='dragon'){
+   for(const v of targets){this.projectiles.push({kind:'fire',x:u.x,y:u.y,tx:v.x,ty:v.y,target:v,source:u,speed:520,damage:u.attack*mult});}
+  }else{
+   for(const v of targets)this.resolveUnitHit(u,v,u.attack*mult);
+   this.fx.push({kind:u.type==='elephant'?'slam':'slash',x:target.x,y:target.y,t:.28,max:.28,side:u.side});audio.sfx('hit');
+  }
+ }
+ resolveUnitHit(u,v,amount){if(v.kind==='tower'){this.damageTower(v,amount);return;}this.damage(v,amount,u,'attack',true);
+  if(u.type==='snake'&&!v.dead){const pd=2*(u.buffed?(u.buff.poisonDamage||1):1),dur=10*(u.buffed?(u.buff.poisonDuration||1):1);v.poisons.push({dps:pd,t:dur,source:u});}
+  if(u.type==='dragon'&&!v.dead){v.burnDps=20*(u.buffed?(u.buff.burnDamage||1):1);v.burn=3*(u.buffed?(u.buff.burnDuration||1):1);}
+ }
+ damage(target,amount,source,kind='attack',show=true){if(target.dead)return 0;if(target.kind==='unit'&&source?.kind==='unit')target.contributors[source.id]=true;const before=target.hp;target.hp=Math.max(0,target.hp-amount);target.hitFlash=1;if(show&&amount>=2)this.texts.push({x:target.x,y:target.y-25,text:`-${Math.round(amount)}`,t:.7,max:.7,color:kind==='dot'?'#c882ff':'#fff0b5'});if(target.hp<=0){target.dead=true;target.remove=true;this.fx.push({kind:'death',x:target.x,y:target.y,t:.6,max:.6,side:target.side});audio.sfx('death');for(const lion of this.units){if(!lion.dead&&lion.type==='lion'&&lion.side!==target.side&&target.contributors[lion.id]){const h=100*(lion.buffed?(lion.buff.killHeal||1):1);this.heal(lion,h,true);}}}return before-target.hp;}
+ heal(u,a,show=true){if(u.dead)return;const old=u.hp;u.hp=Math.min(u.maxHp,u.hp+a);if(show&&u.hp>old)this.texts.push({x:u.x,y:u.y-32,text:`+${Math.round(u.hp-old)}`,t:.7,max:.7,color:'#8effb0'});}
+ damageTower(t,a){if(t.hp<=0)return;t.hp=Math.max(0,t.hp-a);t.hitFlash=1;t.shake=.2;this.texts.push({x:t.x+(t.side==='player'?35:-35),y:t.y-70,text:`-${Math.round(a)}`,t:.8,max:.8,color:'#ffd0a5'});audio.sfx('hit');}
+ updateCannons(dt){for(const side of ['player','enemy']){const t=this.towers[side],mountY=t.y+CANNON_GEOMETRY.mountOffsetY;t.hitFlash=Math.max(0,t.hitFlash-dt*5);t.shake=Math.max(0,t.shake-dt);t.shotClock=Math.max(0,t.shotClock-dt);t.recoil=Math.max(0,t.recoil-dt*5.5);
+   const candidates=this.units.filter(u=>!u.dead&&u.side!==side&&Math.hypot(u.x-t.x,u.y-t.y)<=t.range);let target=null;if(candidates.length)target=candidates.sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y))[0];
+    if(t.windup>0){t.windup-=dt;const locked=this.units.find(u=>u.id===t.targetId&&!u.dead)||target;if(locked)t.angle=Math.atan2(locked.y-mountY,locked.x-t.x);if(t.windup<=0&&locked){t.recoil=1;const muzzle=this.cannonMuzzle(t),flight=Math.hypot(locked.x-muzzle.x,locked.y-muzzle.y)/FX_TIMING.cannonSpeed;this.projectiles.push({kind:'cannon',x:muzzle.x,y:muzzle.y,px:muzzle.x-Math.cos(t.angle)*12,py:muzzle.y-Math.sin(t.angle)*12,tx:locked.x,ty:locked.y,target:locked,source:t,speed:FX_TIMING.cannonSpeed,damage:t.damage});this.fx.push({kind:'muzzle',x:muzzle.x,y:muzzle.y,t:.16,max:.16,angle:t.angle},{kind:'smoke',x:muzzle.x,y:muzzle.y,t:.48,max:.48,angle:t.angle});this.cannonLaunches++;this.cannonLaunchesBySide[side]++;this.lastCannonShot={side,muzzle:{...muzzle},projectileStart:{...muzzle},muzzleFx:{...muzzle},smokeFx:{...muzzle},angle:t.angle};audio.playCannon(flight+FX_TIMING.cannonExplosion);t.shotClock=Math.max(0,GUARD_CANNON.interval-GUARD_CANNON.windup);}t.targetId=null;
+   }else if(target){t.angle=Math.atan2(target.y-mountY,target.x-t.x);if(t.shotClock<=0){t.windup=GUARD_CANNON.windup;t.targetId=target.id;}}
+   else{const rest=side==='player'?0:Math.PI;t.angle+=(rest-t.angle)*dt*2.4;}
+  }}
+  updateProjectiles(dt){for(const p of this.projectiles){if(p.dead)continue;if(p.target&&!p.target.dead){p.tx=p.target.x;p.ty=p.target.y;}const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy),step=p.speed*dt;if(d<=step+5){p.x=p.tx;p.y=p.ty;p.dead=true;if(p.target&&!p.target.dead){if(p.kind==='cannon')this.damage(p.target,p.damage,null,'cannon',true);else{this.resolveUnitHit(p.source,p.target,p.damage);audio.sfx('hit');}}const life=p.kind==='cannon'?FX_TIMING.cannonExplosion:.38;this.fx.push({kind:p.kind==='cannon'?'explosion':'fireHit',x:p.x,y:p.y,t:life,max:life,side:p.source.side});}else{p.px=p.x;p.py=p.y;p.x+=dx/d*step;p.y+=dy/d*step;}}
+  this.projectiles=this.projectiles.filter(p=>!p.dead);
+ }
+ updateFx(dt){for(const f of this.fx){f.t-=dt;if(f.kind==='burstPending'&&!f.triggered&&f.t<=0){f.triggered=true;f.kind='explosion';f.t=FX_TIMING.burstExplosion;f.max=FX_TIMING.burstExplosion;for(const u of this.units){if(!u.dead&&u.side!==f.side&&Math.hypot(u.x-f.x,u.y-f.y)<72)this.damage(u,BURST.damage,null,'burst',true);}}}
+  this.fx=this.fx.filter(f=>f.t>0);for(const t of this.texts)t.t-=dt;this.texts=this.texts.filter(t=>t.t>0);
+ }
+ updateAI(dt){this.aiClock-=dt;if(this.aiClock>0)return;this.aiClock=.75+Math.random()*1.1;
+  const enemyUnits=this.units.filter(u=>u.side==='enemy'&&!u.dead),playerUnits=this.units.filter(u=>u.side==='player'&&!u.dead);
+  if(!this.potionArmed.enemy&&this.tacticCool.enemy.potion<=0&&this.coins.enemy>=POTION.cost+10&&Math.random()<.34){const order=['dragon','elephant','lion','snake'];const choice=order.find(k=>this.coins.enemy>=POTION.cost+UNIT_DATA[k].cost&&this.cool.enemy[k]<=0);if(choice&&this.armPotion('enemy',choice))return;}
+  if(this.tacticCool.enemy.burst<=0&&this.coins.enemy>=BURST.cost){let lane=-1,score=0;for(let i=0;i<3;i++){const s=playerUnits.filter(u=>u.lane===i&&u.t>.47).reduce((z,u)=>z+u.hp/u.maxHp+(u.type==='elephant'?1:0),0);if(s>score){score=s;lane=i;}}if(lane>=0&&score>2.2){this.useBurst('enemy',lane);return;}}
+  const affordable=Object.keys(UNIT_DATA).filter(k=>this.coins.enemy>=UNIT_DATA[k].cost&&this.cool.enemy[k]<=0);if(!affordable.length)return;
+  let lane=1,best=-1;for(let i=0;i<3;i++){const threat=playerUnits.filter(u=>u.lane===i).reduce((s,u)=>s+u.t*(u.hp/u.maxHp),0)+Math.random()*.3;if(threat>best){best=threat;lane=i;}}
+  const near=playerUnits.filter(u=>u.lane===lane&&u.t>.38);let type;if(this.potionArmed.enemy&&affordable.includes(this.potionArmed.enemy))type=this.potionArmed.enemy;else if(near.filter(u=>Math.abs(u.t-.65)<.18).length>=2&&affordable.includes('dragon'))type='dragon';else if(near.some(u=>u.type==='elephant')&&affordable.includes('dragon'))type='dragon';else if(near.some(u=>u.type==='dragon')&&affordable.includes('snake'))type='snake';else{const weighted=['lion','elephant','snake','lion','dragon'].filter(k=>affordable.includes(k));type=weighted[Math.floor(Math.random()*weighted.length)]||affordable[0];}
+  this.deploy('enemy',type,lane);
+ }
+ updateHUD(){const pt=this.towers.player,et=this.towers.enemy;$('#playerHpFill').style.width=`${pt.hp/pt.maxHp*100}%`;$('#enemyHpFill').style.width=`${et.hp/et.maxHp*100}%`;$('#playerHpText').textContent=`${Math.ceil(pt.hp)} / ${pt.maxHp}`;$('#enemyHpText').textContent=`${Math.ceil(et.hp)} / ${et.maxHp}`;const m=Math.floor(this.timeLeft/60),s=Math.floor(this.timeLeft%60);$('#timer').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;$('#modeLabel').textContent=this.mode==='cross'?'交汇战线':'三路攻城';$('#coinText').textContent=`🟡 ${this.coins.player.toFixed(1)}`;$('#coinFill').style.width=`${clamp(this.coins.player/20*100,0,100)}%`;
+  for(const [type,d] of Object.entries(UNIT_DATA)){const el=$(`.card[data-type="${type}"]`),cd=this.cool.player[type]||0;el.classList.toggle('disabled',this.coins.player<d.cost||cd>0);el.classList.toggle('armed',this.potionArmed.player===type);el.querySelector('.cool-mask').style.height=`${cd/d.cooldown*100}%`;el.querySelector('.cool-label').textContent=cd>0?cd.toFixed(1):'';}
+  this.updateTacticDom($('#potionBtn'),this.tacticCool.player.potion,POTION.cooldown,this.coins.player<POTION.cost||!!this.potionArmed.player);this.updateTacticDom($('#burstBtn'),this.tacticCool.player.burst,BURST.cooldown,this.coins.player<BURST.cost);updateSystemButtons();
+ }
+ updateTacticDom(el,cd,max,poor){el.style.filter=poor||cd>0?'grayscale(.55) brightness(.7)':'';el.querySelector('.cool-mask').style.height=`${cd/max*100}%`;el.querySelector('.cool-label').textContent=cd>0?cd.toFixed(1):'';}
+ rebuildStaticBackground(){const live=ctx,dpr=renderDpr(),off=document.createElement('canvas');off.width=Math.round(W*dpr);off.height=Math.round(H*dpr);ctx=off.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);try{this.drawGround();this.drawPaths();}finally{ctx=live;}this.staticBg=off;this.staticBgDpr=dpr;}
+ render(){const dpr=renderDpr();if(!this.staticBg||this.staticBgDpr!==dpr)this.rebuildStaticBackground();ctx.clearRect(0,0,W,H);ctx.drawImage(this.staticBg,0,0,W,H);this.drawBases();this.drawSelection();for(const f of this.fx)if(f.kind==='burstPending')this.drawFx(f);const arr=[...this.units].sort((a,b)=>a.y-b.y);for(const u of arr)this.drawUnit(u);for(const p of this.projectiles)this.drawProjectile(p);for(const f of this.fx)if(f.kind!=='burstPending')this.drawFx(f);for(const t of this.texts)this.drawText(t);}
+ drawGround(){if(sceneBackground.complete&&sceneBackground.naturalWidth){const nh=sceneBackground.naturalHeight,nw=sceneBackground.naturalWidth,sy=Math.round(nh*.055),sh=nh-sy,sw=Math.min(nw,sh*W/H),sx=Math.round((nw-sw)/2);ctx.drawImage(sceneBackground,sx,sy,sw,sh,0,0,W,H);const wash=ctx.createLinearGradient(0,160,0,600);wash.addColorStop(0,'rgba(218,250,220,.03)');wash.addColorStop(.48,'rgba(103,178,98,.07)');wash.addColorStop(1,'rgba(43,112,65,.1)');ctx.fillStyle=wash;ctx.fillRect(0,0,W,H);const vignette=ctx.createRadialGradient(640,350,120,640,350,720);vignette.addColorStop(.6,'rgba(255,255,255,0)');vignette.addColorStop(1,'rgba(42,91,58,.14)');ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);return;}const g=ctx.createLinearGradient(0,130,0,H);g.addColorStop(0,'#b9e5a0');g.addColorStop(.48,'#83c67e');g.addColorStop(1,'#58a36b');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);const sky=ctx.createLinearGradient(0,0,0,215);sky.addColorStop(0,'#a9e1ec');sky.addColorStop(.64,'#d9f0dc');sky.addColorStop(1,'rgba(185,229,160,0)');ctx.fillStyle=sky;ctx.fillRect(0,0,W,220);this.drawCloud(130,142,1.05);this.drawCloud(440,157,.78);this.drawCloud(850,132,.9);this.drawCloud(1135,163,.72);
+  const bands=ctx.createLinearGradient(0,120,0,590);bands.addColorStop(0,'rgba(255,255,220,.12)');bands.addColorStop(.28,'rgba(49,121,69,.03)');bands.addColorStop(.72,'rgba(255,244,195,.07)');bands.addColorStop(1,'rgba(41,107,63,.11)');ctx.fillStyle=bands;ctx.fillRect(0,110,W,500);
+  const petals=['#fff7cc','#ffd4e7','#ddd2ff','#fff0a0'];for(let i=0;i<this.grass.length;i++){const d=this.grass[i];ctx.globalAlpha=.12+d.a*.42;ctx.fillStyle=i%11===0?petals[i%petals.length]:'#e7f7c8';ctx.beginPath();ctx.arc(d.x,d.y,i%11===0?d.r+1:d.r*.65,0,TAU);ctx.fill();}ctx.globalAlpha=1;
+  const rg=ctx.createRadialGradient(640,350,40,640,350,590);rg.addColorStop(0,'rgba(255,251,215,.17)');rg.addColorStop(.7,'rgba(255,255,255,0)');rg.addColorStop(1,'rgba(26,84,52,.16)');ctx.fillStyle=rg;ctx.fillRect(0,0,W,H);this.drawGardenDecor();
+ }
+ drawCloud(x,y,s=1){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle='rgba(255,255,246,.62)';ctx.strokeStyle='rgba(137,190,199,.28)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(-30,5,18,0,TAU);ctx.arc(-10,-2,25,0,TAU);ctx.arc(18,3,20,0,TAU);ctx.arc(36,8,14,0,TAU);ctx.roundRect(-48,5,98,24,13);ctx.fill();ctx.stroke();ctx.restore();}
+ drawFlower(x,y,color='#ffd5e8',s=1){ctx.save();ctx.translate(x,y);ctx.lineWidth=1.2;ctx.strokeStyle='rgba(92,103,67,.45)';ctx.beginPath();ctx.moveTo(0,2*s);ctx.quadraticCurveTo(-2*s,8*s,-1*s,13*s);ctx.stroke();for(let i=0;i<5;i++){const a=i*TAU/5-Math.PI/2;ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(Math.cos(a)*4*s,Math.sin(a)*4*s,3.2*s,2.4*s,a,0,TAU);ctx.fill();}ctx.fillStyle='#ffd85c';ctx.beginPath();ctx.arc(0,0,2.3*s,0,TAU);ctx.fill();ctx.restore();}
+ drawGrassTuft(x,y,s=1){ctx.save();ctx.translate(x,y);ctx.strokeStyle='#3f8d57';ctx.lineWidth=2*s;ctx.lineCap='round';for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*2*s,5*s);ctx.quadraticCurveTo(i*2.8*s,-1*s,i*4*s,-6*s-Math.abs(i)*s);ctx.stroke();}ctx.restore();}
+ drawFence(x,y,flip=1){ctx.save();ctx.translate(x,y);ctx.scale(flip,1);ctx.strokeStyle='#805735';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-40,2);ctx.lineTo(40,2);ctx.moveTo(-40,15);ctx.lineTo(40,15);ctx.stroke();ctx.fillStyle='#bd8452';for(const px of[-34,0,34]){ctx.beginPath();ctx.roundRect(px-4,-9,8,34,4);ctx.fill();}ctx.strokeStyle='rgba(255,239,190,.55)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-38,0);ctx.lineTo(38,0);ctx.stroke();ctx.restore();}
+ drawGardenDecor(){const beds=[[150,191],[330,191],[530,192],[752,190],[950,191],[1120,191],[160,529],[354,530],[548,530],[744,530],[948,529],[1120,530]],cols=['#ffd2e6','#fff0a1','#d8c8ff','#ffd0c2','#ccecff'];for(let i=0;i<beds.length;i++){const [x,y]=beds[i];this.drawGrassTuft(x-10,y+5,.8);this.drawFlower(x,y,cols[i%cols.length],.82);if(i%2===0)this.drawFlower(x+15,y+5,cols[(i+2)%cols.length],.6);}this.drawFence(275,190,1);this.drawFence(1005,190,-1);this.drawFence(305,535,1);this.drawFence(975,535,-1);}
+ tracePath(p,t0=0,t1=1,steps=34){ctx.beginPath();for(let i=0;i<=steps;i++){const q=p.at(lerp(t0,t1,i/steps));if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y);}}
+ roadPattern(){return roadTextureTile.dataset.ready?ctx.createPattern(roadTextureTile,'repeat'):null;}
+ strokeRoad(p,t0=0,t1=1){ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowColor='rgba(52,91,40,.32)';ctx.shadowBlur=10;this.tracePath(p,t0,t1);ctx.strokeStyle='rgba(52,103,54,.38)';ctx.lineWidth=78;ctx.stroke();ctx.shadowBlur=0;this.tracePath(p,t0,t1);ctx.strokeStyle='#599c50';ctx.lineWidth=72;ctx.stroke();this.tracePath(p,t0,t1);ctx.strokeStyle='#a6d46f';ctx.lineWidth=64;ctx.stroke();this.tracePath(p,t0,t1);ctx.strokeStyle='#d2a965';ctx.lineWidth=58;ctx.stroke();this.tracePath(p,t0,t1);ctx.strokeStyle=this.roadPattern()||'#f7dfaa';ctx.lineWidth=53;ctx.stroke();this.tracePath(p,t0,t1);ctx.strokeStyle='rgba(255,252,220,.56)';ctx.lineWidth=2;ctx.stroke();ctx.restore();}
+ drawRoadRunes(p){for(let t=.14;t<.92;t+=.17){if(this.mode==='cross'&&t>.39&&t<.61)continue;const q=p.at(t);ctx.save();ctx.translate(q.x,q.y);ctx.rotate(p.tangent(t));ctx.strokeStyle='rgba(116,88,143,.13)';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(0,0,5.5,0,TAU);ctx.stroke();ctx.beginPath();ctx.moveTo(-3,0);ctx.lineTo(3,0);ctx.moveTo(0,-3);ctx.lineTo(0,3);ctx.stroke();ctx.restore();}}
+ crossRoadShape(inset=0){
+  const p=new Path2D(),xL=FIELD.roadStart+inset,xR=FIELD.roadEnd-inset,top=215+inset,bottom=505-inset,centerTop=292+inset,centerBottom=428-inset;
+  p.moveTo(xL,top);p.lineTo(300,top);p.bezierCurveTo(410,top,490,276+inset,565,centerTop);p.bezierCurveTo(610,300+inset,670,300+inset,715,centerTop);p.bezierCurveTo(790,276+inset,870,top,980,top);p.lineTo(xR,top);p.lineTo(xR,bottom);p.lineTo(980,bottom);p.bezierCurveTo(870,bottom,790,444-inset,715,centerBottom);p.bezierCurveTo(670,420-inset,610,420-inset,565,centerBottom);p.bezierCurveTo(490,444-inset,410,bottom,300,bottom);p.lineTo(xL,bottom);p.closePath();
+  const leftHole=(a,b,nose)=>{const mid=(a+b)/2;p.moveTo(xL-30,a);p.lineTo(330,a);p.bezierCurveTo(396,a,438,a+4,nose,mid);p.bezierCurveTo(438,b-4,396,b,330,b);p.lineTo(xL-30,b);p.closePath();};
+  const rightHole=(a,b,nose)=>{const mid=(a+b)/2;p.moveTo(xR+30,a);p.lineTo(950,a);p.bezierCurveTo(884,a,842,a+4,nose,mid);p.bezierCurveTo(842,b-4,884,b,950,b);p.lineTo(xR+30,b);p.closePath();};
+  leftHole(282-inset,333+inset,470+inset);leftHole(387-inset,438+inset,470+inset);rightHole(282-inset,333+inset,810-inset);rightHole(387-inset,438+inset,810-inset);return p;
+ }
+ drawCrossRoad(){
+  ctx.save();const outer=this.crossRoadShape(0),grass=this.crossRoadShape(5),inner=this.crossRoadShape(11);ctx.shadowColor='rgba(45,84,38,.34)';ctx.shadowBlur=11;ctx.fillStyle='rgba(48,94,48,.48)';ctx.fill(outer,'evenodd');ctx.shadowBlur=0;ctx.fillStyle='#5b9e50';ctx.fill(outer,'evenodd');ctx.fillStyle='#a8d56e';ctx.fill(grass,'evenodd');ctx.fillStyle='#d2a866';ctx.fill(inner,'evenodd');ctx.fillStyle=this.roadPattern()||'#f7dfaa';ctx.fill(inner,'evenodd');
+  ctx.strokeStyle='rgba(58,112,52,.72)';ctx.lineWidth=3;ctx.stroke(outer);ctx.strokeStyle='rgba(255,253,224,.58)';ctx.lineWidth=2;ctx.stroke(inner);ctx.restore();
+ }
+ drawRoadDecor(){const marks=[.1,.22,.78,.9],cols=['#ffd1e3','#fff0a2','#d9c9ff','#ccecff'];for(let lane=0;lane<this.paths.length;lane++){const p=this.paths[lane];for(let j=0;j<marks.length;j++){const t=marks[j],q=p.at(t),a=p.tangent(t),nx=-Math.sin(a),ny=Math.cos(a),off=this.mode==='cross'?43:38;for(const side of[-1,1]){const x=q.x+nx*off*side,y=q.y+ny*off*side;this.drawGrassTuft(x,y+3,.55);if((lane+j+side+3)%2===0)this.drawFlower(x,y,cols[(lane+j)%cols.length],.5);}}}}
+ drawPaths(){if(this.mode==='cross'){this.drawCrossRoad();for(const p of this.paths)this.drawRoadRunes(p);}else{for(const p of this.paths){this.strokeRoad(p,0,1);this.drawRoadRunes(p);}}this.drawRoadDecor();}
+ drawBases(){this.drawTower(this.towers.player);this.drawTower(this.towers.enemy);}
+  drawTower(t){ctx.save();const shake=t.shake>0?(Math.random()-.5)*3:0;ctx.translate(t.x+shake,t.y);if(t.side==='enemy')ctx.scale(-1,1);const hp=t.hp/t.maxHp,team=t.side==='player'?'#6fc9f1':'#f69aaa',teamDark=t.side==='player'?'#3d91bd':'#cf667d',cream=t.hitFlash>0?'#fff8df':'#fff0cb',wallTop=CASTLE_GEOMETRY.wallTop-t.y,wallHeight=CASTLE_GEOMETRY.wallBottom-CASTLE_GEOMETRY.wallTop,half=CASTLE_GEOMETRY.wallHalfWidth;
+   ctx.fillStyle='rgba(46,79,53,.18)';ctx.beginPath();ctx.ellipse(5,wallTop+wallHeight+10,70,14,0,0,TAU);ctx.fill();ctx.fillStyle='#d9ad62';ctx.strokeStyle='#9e6d57';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(-half-5,wallTop+wallHeight-16,half*2+10,25,9);ctx.fill();ctx.stroke();
+   ctx.fillStyle=cream;ctx.strokeStyle='#9e7480';ctx.lineWidth=4;ctx.beginPath();ctx.roundRect(-half,wallTop,half*2,wallHeight,14);ctx.fill();ctx.stroke();ctx.fillStyle=team;ctx.globalAlpha=.24;for(const y of[wallTop+70,wallTop+188]){ctx.beginPath();ctx.roundRect(-half+6,y,half*2-12,44,10);ctx.fill();}ctx.globalAlpha=1;
+   ctx.fillStyle=teamDark;ctx.beginPath();ctx.roundRect(-half+5,wallTop+13,12,wallHeight-32,6);ctx.fill();ctx.fillStyle=team;ctx.beginPath();ctx.roundRect(-half+20,wallTop+13,13,wallHeight-32,6);ctx.fill();ctx.fillStyle='#f2c766';ctx.beginPath();ctx.roundRect(-half+35,wallTop+13,5,wallHeight-32,3);ctx.fill();
+   ctx.fillStyle='#fff7d9';ctx.strokeStyle='#c7975b';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(-half-3,wallTop-5,half*2+6,18,7);ctx.fill();ctx.stroke();ctx.fillStyle=team;for(const x of[-34,-12,10,32]){ctx.beginPath();ctx.roundRect(x-6,wallTop-16,12,17,[4,4,1,1]);ctx.fill();ctx.stroke();}
+   ctx.fillStyle=cream;ctx.strokeStyle='#c7975b';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(-29,wallTop-23,58,23,9);ctx.fill();ctx.stroke();ctx.fillStyle=teamDark;ctx.beginPath();ctx.roundRect(-24,wallTop-19,48,14,6);ctx.fill();ctx.fillStyle='#f4cf6e';ctx.beginPath();ctx.arc(0,wallTop-12,4,0,TAU);ctx.fill();
+   ctx.strokeStyle='#9a6d61';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-27,wallTop-20);ctx.lineTo(-27,wallTop-67);ctx.stroke();ctx.fillStyle=team;ctx.strokeStyle='#fff0bd';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-25,wallTop-64);ctx.lineTo(2,wallTop-54);ctx.lineTo(-25,wallTop-43);ctx.closePath();ctx.fill();ctx.stroke();
+   const lanePoints=this.paths.map(p=>p.at(t.side==='player'?0:1));for(let i=0;i<lanePoints.length;i++){const y=lanePoints[i].y-t.y,h=CASTLE_GEOMETRY.gateHalfHeights[i],main=i===1,frame=main?7:4,bayH=h+(main?17:12);ctx.fillStyle=cream;ctx.strokeStyle='#b98a71';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(-half-8,y-bayH,half*2+18,bayH*2,main?18:14);ctx.fill();ctx.stroke();ctx.fillStyle=team;ctx.beginPath();ctx.roundRect(-half-3,y-bayH+6,17,bayH*2-12,8);ctx.fill();ctx.fillStyle='#f2c766';ctx.beginPath();ctx.roundRect(-half+18,y-bayH+8,5,bayH*2-16,3);ctx.fill();ctx.fillStyle='rgba(218,191,139,.86)';ctx.strokeStyle='rgba(130,92,79,.38)';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(half-5,y-CASTLE_GEOMETRY.platformHalfWidth,CASTLE_GEOMETRY.platformLength,CASTLE_GEOMETRY.platformHalfWidth*2,10);ctx.fill();ctx.stroke();ctx.fillStyle=main?'#433646':'#51434a';ctx.strokeStyle=main?'#e7b956':'#c99a5a';ctx.lineWidth=frame;ctx.beginPath();ctx.roundRect(main?-12:-4,y-h,half+(main?17:9),h*2,[h,5,5,h]);ctx.fill();ctx.stroke();ctx.fillStyle='rgba(255,219,139,.18)';ctx.beginPath();ctx.roundRect(main?3:7,y-h+7,half-(main?1:4),h*2-14,[h-8,3,3,h-8]);ctx.fill();if(main){ctx.fillStyle=team;ctx.strokeStyle='#fff0bd';ctx.lineWidth=2;ctx.beginPath();ctx.arc(-1,y-h-10,9,0,TAU);ctx.fill();ctx.stroke();ctx.fillStyle='#f5cf6e';for(const a of[-1.9,-1.2,-.5]){ctx.beginPath();ctx.arc(-1+Math.cos(a)*5,y-h-10+Math.sin(a)*5,2,0,TAU);ctx.fill();}}}
+   const cracks=1-hp;ctx.strokeStyle='rgba(91,61,69,.52)';ctx.lineWidth=2;for(let i=0;i<Math.floor(cracks*8);i++){const x=-30+(i*17)%55,y=wallTop+38+(i*41)%(wallHeight-76);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+6,y+8);ctx.lineTo(x+2,y+15);ctx.stroke();}this.drawTowerCannon(t,team);ctx.restore();}
+  drawTowerCannon(t,team){const pose=this.cannonPose(t),localX=t.side==='player'?pose.mountX-t.x:t.x-pose.mountX,localY=pose.mountY-t.y,localAngle=t.side==='enemy'?Math.PI-pose.angle:pose.angle;ctx.fillStyle='#fff0cb';ctx.strokeStyle='#c7975b';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,localY,29,12,0,0,TAU);ctx.fill();ctx.stroke();ctx.fillStyle=team;ctx.strokeStyle='#fff0bd';ctx.lineWidth=3;ctx.beginPath();ctx.arc(localX,localY,CANNON_GEOMETRY.baseRadius,0,TAU);ctx.fill();ctx.stroke();ctx.fillStyle='#f1b957';for(const a of[.65,2.5,3.8,5.65]){ctx.beginPath();ctx.arc(localX+Math.cos(a)*13,localY+Math.sin(a)*13,2.2,0,TAU);ctx.fill();}ctx.save();ctx.translate(localX,localY);ctx.rotate(localAngle);const glow=t.windup>0?1-t.windup/GUARD_CANNON.windup:0;if(glow>0){ctx.fillStyle=`rgba(255,210,104,${.16+glow*.28})`;ctx.beginPath();ctx.arc(CANNON_GEOMETRY.barrelLength,0,7+glow*6,0,TAU);ctx.fill();}ctx.fillStyle='#4a4854';ctx.strokeStyle='#302b36';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(-7,-8,CANNON_GEOMETRY.barrelLength+7,16,7);ctx.fill();ctx.stroke();ctx.fillStyle='#77717e';ctx.fillRect(5,-5,CANNON_GEOMETRY.barrelLength-10,4);ctx.fillStyle='#26242d';ctx.beginPath();ctx.arc(CANNON_GEOMETRY.barrelLength,0,7,0,TAU);ctx.fill();ctx.stroke();ctx.restore();}
+ drawSelection(){if(this.state!=='playing')return;if(this.hoverLane>=0&&this.selected){const p=this.paths[this.hoverLane],col=this.selected.kind==='burst'?'rgba(255,113,58,.9)':'rgba(255,235,145,.9)';ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=col;ctx.lineWidth=5;ctx.setLineDash([16,12]);ctx.shadowColor=col;ctx.shadowBlur=12;this.tracePath(p,0,1,72);ctx.stroke();ctx.restore();}}
+ drawUnit(u){ctx.save();ctx.translate(u.x,u.y+Math.sin(u.bob)*2);ctx.scale(u.visualScale||1,u.visualScale||1);const team=u.side==='player'?'#66b5ff':'#ff6874';ctx.shadowColor=u.buffed?'#c78cff':'rgba(0,0,0,.48)';ctx.shadowBlur=mobilePerformanceMode?(u.buffed?9:3):(u.buffed?20:9);ctx.fillStyle='rgba(8,11,18,.45)';ctx.strokeStyle=team;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,u.size+4,0,TAU);ctx.fill();ctx.stroke();
+  if(u.buffed){ctx.strokeStyle='rgba(214,154,255,.82)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,u.size+10+Math.sin(performance.now()/150)*2,0,TAU);ctx.stroke();}
+  const pulse=1+u.attackAnim*.22;ctx.scale(pulse,pulse);ctx.globalAlpha=u.hitFlash>0?.72:1;ctx.font=`${Math.round(u.size*2.05)}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(UNIT_ICONS[u.type],0,2);ctx.globalAlpha=1;
+  if(u.attackAnim>0){ctx.strokeStyle=`rgba(255,244,173,${u.attackAnim})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,u.size+10+(1-u.attackAnim)*18,-.65,.65);ctx.stroke();}
+  if(u.type==='elephant'&&u.heavyReady){ctx.strokeStyle='#ffd45d';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,u.size+8,0,TAU);ctx.stroke();}ctx.restore();this.drawUnitBars(u);
+ }
+ drawSnake(u,c){ctx.fillStyle=c;ctx.strokeStyle='#172132';ctx.lineWidth=4;for(let i=4;i>=0;i--){const x=-i*u.size*.34,y=Math.sin(i*.9+u.bob)*4;ctx.beginPath();ctx.arc(x,y,u.size*(.43-i*.035),0,TAU);ctx.fill();ctx.stroke();}ctx.fillStyle='#d7f8ff';ctx.beginPath();ctx.moveTo(u.size*.55,0);ctx.lineTo(u.size*.02,-u.size*.5);ctx.lineTo(u.size*.1,u.size*.5);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#111';ctx.beginPath();ctx.arc(u.size*.26,-u.size*.17,2.5,0,TAU);ctx.fill();}
+ drawLion(u,c){ctx.fillStyle='#d79b36';ctx.strokeStyle='#372311';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,u.size,0,TAU);ctx.fill();ctx.stroke();ctx.fillStyle=c;ctx.beginPath();ctx.arc(4,0,u.size*.65,0,TAU);ctx.fill();ctx.stroke();ctx.fillStyle='#241916';ctx.beginPath();ctx.arc(u.size*.32,-u.size*.18,3,0,TAU);ctx.arc(u.size*.32,u.size*.18,3,0,TAU);ctx.fill();ctx.fillRect(u.size*.45,-3,9,6);}
+ drawElephant(u,c){ctx.fillStyle=c;ctx.strokeStyle='#26333e';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(-3,0,u.size*.93,u.size*.68,0,0,TAU);ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(u.size*.35,0,u.size*.53,0,TAU);ctx.fill();ctx.stroke();ctx.fillStyle='rgba(235,246,255,.4)';ctx.beginPath();ctx.arc(u.size*.22,0,u.size*.42,0,TAU);ctx.fill();ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(u.size*.62,4);ctx.quadraticCurveTo(u.size*1.05,10,u.size*.92,25);ctx.stroke();if(u.heavyReady){ctx.strokeStyle='#ffd45d';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,u.size+7,0,TAU);ctx.stroke();}}
+ drawDragon(u,c){ctx.fillStyle=c;ctx.strokeStyle='#21162f';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(0,0,u.size*.8,u.size*.58,0,0,TAU);ctx.fill();ctx.stroke();const wing=Math.sin(u.bob*1.7)*.18;ctx.save();ctx.rotate(-wing);ctx.beginPath();ctx.moveTo(-5,-5);ctx.lineTo(-u.size*.5,-u.size*1.1);ctx.lineTo(u.size*.35,-u.size*.48);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();ctx.save();ctx.rotate(wing);ctx.beginPath();ctx.moveTo(-5,5);ctx.lineTo(-u.size*.5,u.size*1.1);ctx.lineTo(u.size*.35,u.size*.48);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();ctx.beginPath();ctx.moveTo(u.size*.35,-u.size*.35);ctx.lineTo(u.size*.95,0);ctx.lineTo(u.size*.35,u.size*.35);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#ffe9a3';ctx.beginPath();ctx.arc(u.size*.63,-u.size*.12,2.5,0,TAU);ctx.fill();}
+ drawUnitBars(u){const w=Math.max(36,u.size*2.1),x=u.x-w/2,y=u.y-u.size-16;ctx.fillStyle='rgba(4,6,10,.8)';ctx.fillRect(x,y,w,6);ctx.fillStyle=u.side==='player'?'#64d6ff':'#ff6771';ctx.fillRect(x+1,y+1,(w-2)*u.hp/u.maxHp,4);if(u.poisons.length){ctx.fillStyle='#b25cff';ctx.fillRect(x,y+8,Math.min(w,u.poisons.length*3),3);}if(u.burn>0){ctx.fillStyle='#ff8a38';ctx.fillRect(x,y+8,w*(u.burn/(3*(u.buffed?u.buff.burnDuration||1:1))),3);}}
+  drawProjectile(p){ctx.save();if(p.kind==='cannon'){const dx=p.x-(p.px??p.x),dy=p.y-(p.py??p.y),d=Math.hypot(dx,dy)||1;ctx.strokeStyle='rgba(255,196,112,.48)';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(p.x-dx/d*18,p.y-dy/d*18);ctx.lineTo(p.x-dx/d*5,p.y-dy/d*5);ctx.stroke();ctx.translate(p.x,p.y);ctx.fillStyle='#24242b';ctx.shadowColor='#ff9b43';ctx.shadowBlur=10;ctx.beginPath();ctx.arc(0,0,8,0,TAU);ctx.fill();}else{ctx.translate(p.x,p.y);ctx.fillStyle='#ff8a38';ctx.shadowColor='#ffcf4a';ctx.shadowBlur=18;ctx.beginPath();ctx.arc(0,0,9,0,TAU);ctx.fill();ctx.fillStyle='#fff3aa';ctx.beginPath();ctx.arc(2,-2,4,0,TAU);ctx.fill();}ctx.restore();}
+ drawFx(f){const q=1-f.t/f.max;ctx.save();ctx.translate(f.x,f.y);if(f.kind==='summon'){ctx.strokeStyle=f.side==='player'?`rgba(91,183,255,${1-q})`:`rgba(255,105,118,${1-q})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,10+q*42,0,TAU);ctx.stroke();for(let i=0;i<8;i++){ctx.rotate(TAU/8);ctx.fillStyle=`rgba(255,239,170,${1-q})`;ctx.fillRect(20+q*20,-2,8,4);}}
+  else if(f.kind==='potion'){ctx.strokeStyle=`rgba(204,125,255,${1-q})`;ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,15+q*48,0,TAU);ctx.stroke();for(let i=0;i<6;i++){const a=i*TAU/6+q*2;ctx.fillStyle=`rgba(242,190,255,${1-q})`;ctx.beginPath();ctx.arc(Math.cos(a)*(15+q*40),Math.sin(a)*(15+q*40),5,0,TAU);ctx.fill();}}
+  else if(f.kind==='burstPending'){const pulse=.5+.5*Math.sin(performance.now()/80);ctx.strokeStyle=`rgba(255,92,53,${.5+pulse*.35})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,25+pulse*8,0,TAU);ctx.stroke();ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(13,0);ctx.moveTo(0,-13);ctx.lineTo(0,13);ctx.stroke();}
+   else if(f.kind==='muzzle'){ctx.rotate(f.angle);ctx.globalAlpha=1-q;ctx.fillStyle='#fff4b0';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(18-q*8,-7+q*4);ctx.lineTo(29-q*13,0);ctx.lineTo(18-q*8,7-q*4);ctx.closePath();ctx.fill();ctx.fillStyle='#ffae45';ctx.beginPath();ctx.arc(2,0,7*(1-q),0,TAU);ctx.fill();}
+   else if(f.kind==='smoke'){ctx.rotate(f.angle);ctx.globalAlpha=(1-q)*.42;ctx.fillStyle='#d8d4dc';const smokeCount=mobilePerformanceMode?1:3;for(let i=0;i<smokeCount;i++){const drift=8+q*(18+i*9),side=(i-(smokeCount-1)/2)*5;ctx.beginPath();ctx.arc(drift,side-q*5,5+q*(4+i),0,TAU);ctx.fill();}}
+   else if(f.kind==='explosion'||f.kind==='fireHit'){const r=8+q*(f.kind==='explosion'?66:35);const g=ctx.createRadialGradient(0,0,2,0,0,r);g.addColorStop(0,`rgba(255,255,210,${1-q})`);g.addColorStop(.25,`rgba(255,156,48,${1-q})`);g.addColorStop(1,'rgba(127,30,20,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();}
+  else if(f.kind==='slash'){ctx.strokeStyle=`rgba(255,245,180,${1-q})`;ctx.lineWidth=6*(1-q);ctx.beginPath();ctx.arc(0,0,20+q*23,-1.2,1.2);ctx.stroke();}
+  else if(f.kind==='slam'||f.kind==='heavy'){ctx.strokeStyle=`rgba(255,208,95,${1-q})`;ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,15+q*58,0,TAU);ctx.stroke();}
+  else if(f.kind==='death'){ctx.globalAlpha=1-q;for(let i=0;i<9;i++){const a=i*2.4;ctx.fillStyle=f.side==='player'?'#68bfff':'#ff6d78';ctx.fillRect(Math.cos(a)*(q*36),Math.sin(a)*(q*36),5,5);}}
+  ctx.restore();}
+ drawText(t){ctx.save();ctx.globalAlpha=clamp(t.t/.25,0,1);ctx.font='bold 17px Microsoft YaHei';ctx.textAlign='center';ctx.fillStyle=t.color;ctx.strokeStyle='rgba(0,0,0,.75)';ctx.lineWidth=4;const y=t.y-(1-t.t/t.max)*28;ctx.strokeText(t.text,t.x,y);ctx.fillText(t.text,t.x,y);ctx.restore();}
+}
+const game=new Game();
+const refreshSceneBackground=()=>{game.staticBg=null};sceneBackground.addEventListener('load',refreshSceneBackground,{once:true});if(sceneBackground.complete&&sceneBackground.naturalWidth)refreshSceneBackground();
+const refreshRoadTexture=()=>{prepareRoadTexture();game.staticBg=null};roadTexture.addEventListener('load',refreshRoadTexture,{once:true});if(roadTexture.complete&&roadTexture.naturalWidth)refreshRoadTexture();
+const refreshCannonSprite=()=>{prepareCannonSprite()};cannonSprite.addEventListener('load',refreshCannonSprite,{once:true});if(cannonSprite.complete&&cannonSprite.naturalWidth)refreshCannonSprite();
+syncStaticUI();
+const TEST_MODE=['127.0.0.1','localhost'].includes(location.hostname)&&new URLSearchParams(location.search).has('test');
+let testProbe=null,spawnProbe=null,testProbeNext=0;
+function getTestPayload(){return{state:game.state,mode:game.mode,timeLeft:game.timeLeft,coins:{...game.coins},potionArmed:{...game.potionArmed},tacticCool:{player:{...game.tacticCool.player},enemy:{...game.tacticCool.enemy}},towerHp:{player:game.towers.player.hp,enemy:game.towers.enemy.hp},counters:{cannonLaunches:game.cannonLaunches,cannonLaunchesBySide:{...game.cannonLaunchesBySide},burstUses:game.burstUses},lastCannonShot:game.lastCannonShot,scene:{src:sceneBackground.src,loaded:!!sceneBackground.naturalWidth,width:sceneBackground.naturalWidth,height:sceneBackground.naturalHeight,castleSrc:castleSprite.src,castleLoaded:!!castleSprite.naturalWidth,castleWidth:castleSprite.naturalWidth,castleHeight:castleSprite.naturalHeight,roadSrc:roadTexture.src,roadLoaded:!!roadTexture.naturalWidth,roadWidth:roadTexture.naturalWidth,roadHeight:roadTexture.naturalHeight,cannonSrc:cannonSprite.src,cannonLoaded:!!cannonSprite.naturalWidth,cannonWidth:cannonSprite.naturalWidth,cannonHeight:cannonSprite.naturalHeight},units:game.units.map(u=>({id:u.id,side:u.side,type:u.type,lane:u.lane,t:u.t,x:u.x,y:u.y,facing:u.facing,hp:u.hp,maxHp:u.maxHp,attack:u.attack,speed:u.speed,interval:u.interval,regen:u.regen,size:u.size,visualScale:u.visualScale,buffed:u.buffed})),projectiles:game.projectiles.map(p=>({kind:p.kind,x:p.x,y:p.y,px:p.px,py:p.py})),fx:game.fx.slice(0,24).map(f=>({kind:f.kind,x:f.x,y:f.y,t:f.t,max:f.max})),pathLengths:game.paths.map(p=>p.length),geometry:{castle:CASTLE_GEOMETRY,cannon:CANNON_GEOMETRY,cannons:Object.fromEntries(Object.entries(game.towers).map(([side,t])=>[side,{pose:game.cannonPose(t),muzzle:game.cannonMuzzle(t)}])),gates:Object.fromEntries(Object.entries(game.towers).map(([side,t])=>[side,game.paths.map(p=>p.at(side==='player'?0:1))])),spawns:Object.fromEntries(['player','enemy'].map(side=>[side,Object.fromEntries(Object.keys(UNIT_DATA).map(type=>[type,game.paths.map((p,lane)=>({t:game.spawnT(side,type,lane),...p.at(game.spawnT(side,type,lane))}))]))]))},audio:audio.state(),config:{units:UNIT_DATA,potion:POTION,burst:BURST,guardCannon:{...GUARD_CANNON,range:game.towers.player.range},fxTiming:FX_TIMING,burstVisualDuration:BURST_VISUAL_DURATION,buffs:BUFFS,towerHp:game.towers.player.maxHp,field:FIELD}};}
+function getTestSpawnHistory(){return game.spawnHistory.map(s=>({...s}));}
+function seedTestCannonTargets(){for(let lane=0;lane<3;lane++){for(const [side,t] of [['enemy',.12],['player',.88]]){const u=game.createUnit(side,'elephant',lane,t);game.units.push(u);game.spawnHistory.push({side,type:u.type,lane,t:u.t,x:u.x,y:u.y,facing:u.facing,test:true});}}}
+function seedTestTowerAttackers(){for(let lane=0;lane<3;lane++){for(const [side,t] of [['player',.982],['enemy',.018]])game.units.push(game.createUnit(side,'snake',lane,t));}}
+if(TEST_MODE){testProbe=document.createElement('output');testProbe.id='qjwgTestProbe';testProbe.hidden=true;document.body.appendChild(testProbe);spawnProbe=document.createElement('output');spawnProbe.id='qjwgSpawnProbe';spawnProbe.hidden=true;document.body.appendChild(spawnProbe);const seedBtn=document.createElement('button');seedBtn.id='qjwgSeedCannonTargets';seedBtn.type='button';seedBtn.setAttribute('aria-label','测试双方炮台');seedBtn.style.cssText='position:fixed;left:0;top:0;width:20px;height:20px;opacity:.01;z-index:9999';seedBtn.addEventListener('click',seedTestCannonTargets);document.body.appendChild(seedBtn);const towerBtn=document.createElement('button');towerBtn.id='qjwgSeedTowerAttackers';towerBtn.type='button';towerBtn.setAttribute('aria-label','测试三路攻击城墙');towerBtn.style.cssText='position:fixed;left:22px;top:0;width:20px;height:20px;opacity:.01;z-index:9999';towerBtn.addEventListener('click',seedTestTowerAttackers);document.body.appendChild(towerBtn);window.__QJWG_TEST__={snapshot:getTestPayload,config:()=>getTestPayload().config,spawnHistory:getTestSpawnHistory};}
+
+function updateMobileLayout(){if(!mobilePerformanceMode)return;const portrait=innerHeight>innerWidth;document.documentElement.classList.toggle('portrait-mode',portrait);document.documentElement.classList.toggle('fullscreen-active',!!document.fullscreenElement);}
+async function enterMobileMode(){if(!mobilePerformanceMode)return;audio.ensureContext();if(!audio.muted&&audio.bgm.paused)audio.playBgm(false);try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}catch(_){ }try{if(screen.orientation?.lock)await screen.orientation.lock('landscape')}catch(_){ }updateMobileLayout();}
+document.addEventListener('fullscreenchange',updateMobileLayout);
+$('#mobileModeBtn').addEventListener('click',enterMobileMode);$('#mobileEnterBtn').addEventListener('click',enterMobileMode);
+document.addEventListener('pointerdown',()=>{audio.ensureContext();if(!audio.muted&&audio.bgm.paused)audio.playBgm(false)},{once:true,capture:true});
+let mobileTouchActive=false;shell.addEventListener('touchstart',()=>{mobileTouchActive=true},{passive:true});shell.addEventListener('touchmove',e=>{if(mobileTouchActive)e.preventDefault()},{passive:false});shell.addEventListener('touchend',()=>{mobileTouchActive=false},{passive:true});shell.addEventListener('touchcancel',()=>{mobileTouchActive=false},{passive:true});
+document.addEventListener('contextmenu',e=>{if(mobilePerformanceMode)e.preventDefault()});document.addEventListener('gesturestart',e=>{if(mobilePerformanceMode)e.preventDefault()},{passive:false});document.addEventListener('selectstart',e=>{if(mobilePerformanceMode)e.preventDefault()});
+if(mobilePerformanceMode){updateMobileLayout();setTimeout(()=>enterMobileMode(),0);}
+
+function resize(){const dpr=renderDpr();canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);game.staticBg=null;updateMobileLayout();}
+window.addEventListener('resize',resize);resize();
+function loop(ts){const dt=game.last?(ts-game.last)/1000:0;game.last=ts;audio.updateClips();game.update(dt);if(mobilePerformanceMode&&game.fx.length>90)game.fx.splice(0,game.fx.length-90);game.render();if(testProbe&&ts>=testProbeNext){testProbe.textContent=JSON.stringify(getTestPayload());spawnProbe.textContent=JSON.stringify(getTestSpawnHistory());testProbeNext=ts+200;}requestAnimationFrame(loop)}requestAnimationFrame(loop);
+function worldPoint(ev){const r=canvas.getBoundingClientRect();return{x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H};}
+canvas.addEventListener('pointermove',e=>{if(dragging)return;const p=worldPoint(e),target=game.nearestLanePoint(p);game.pointer=p;game.hoverLane=target.d<=DEPLOY_SNAP_RADIUS?target.i:-1;});
+canvas.addEventListener('pointerleave',()=>{if(!dragging)game.hoverLane=-1});
+canvas.addEventListener('pointerdown',e=>{if(dragCandidate||dragging)return;e.preventDefault();game.pointerDown(worldPoint(e));});
+let dragCandidate=null,dragging=null,skipNextClick=false;
+function canStartDrag(kind,type){if(game.state!=='playing')return false;if(kind==='unit'){const d=UNIT_DATA[type];if(game.coins.player<d.cost||game.cool.player[type]>0){game.hint('金币不足或卡牌尚未冷却');return false;}}if(kind==='potion'&&(game.coins.player<POTION.cost||game.tacticCool.player.potion>0||game.potionArmed.player)){game.hint(game.potionArmed.player?'已有一张卡牌等待药水强化':'金币不足或药水尚未冷却');return false;}if(kind==='burst'&&(game.coins.player<BURST.cost||game.tacticCool.player.burst>0)){game.hint('金币不足或炮阵尚未冷却');return false;}return true;}
+function queueDrag(e,kind,type,icon){if(!canStartDrag(kind,type))return;dragCandidate={kind,type,icon,startX:e.clientX,startY:e.clientY};}
+function beginDrag(c,e){const g=document.createElement('div');g.className='drag-ghost '+(c.kind==='potion'?'potion':c.kind==='burst'?'burst':'');g.textContent=c.icon;document.body.appendChild(g);dragging={...c,ghost:g};dragCandidate=null;moveDrag(e.clientX,e.clientY);if(c.kind==='unit')game.select('unit',c.type);else if(c.kind==='burst')game.select('burst');audio.start();}
+function moveDrag(x,y){if(!dragging)return;dragging.ghost.style.left=x+'px';dragging.ghost.style.top=y+'px';$$('.card').forEach(c=>c.classList.remove('potion-target'));if(dragging.kind==='potion'){const el=document.elementFromPoint(x,y)?.closest?.('.card');if(el)el.classList.add('potion-target');game.hoverLane=-1;return;}const r=canvas.getBoundingClientRect();if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){const p={x:(x-r.left)/r.width*W,y:(y-r.top)/r.height*H},target=game.nearestLanePoint(p);game.pointer=p;game.hoverLane=target.d<=DEPLOY_SNAP_RADIUS?target.i:-1;}else game.hoverLane=-1;}
+function finishDrag(x,y){if(!dragging)return;const d=dragging;skipNextClick=true;setTimeout(()=>{skipNextClick=false},350);if(d.kind==='potion'){const card=document.elementFromPoint(x,y)?.closest?.('.card');if(card){if(!game.armPotion('player',card.dataset.type))game.hint('药水无法使用：请检查金币、冷却或待强化卡牌');}else game.hint('请把魔力药水拖到一张卡牌上');}else{const r=canvas.getBoundingClientRect();if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){const p={x:(x-r.left)/r.width*W,y:(y-r.top)/r.height*H},target=game.nearestLanePoint(p);if(d.kind==='unit'){if(target.d>DEPLOY_SNAP_RADIUS)game.hint('请拖到道路范围内');else if(!game.deploy('player',d.type,target.i))game.hint('金币不足或卡牌尚未冷却');}else if(d.kind==='burst'&&!game.useBurst('player',target.i))game.hint('金币不足或炮阵尚未冷却');}else game.hint(d.kind==='unit'?'请拖到任意道路位置':'请拖到目标道路');}cleanupDrag();}
+function cleanupDrag(){if(dragging?.ghost)dragging.ghost.remove();dragging=null;dragCandidate=null;$$('.card').forEach(c=>c.classList.remove('potion-target'));game.hoverLane=-1;game.clearSelection();}
+document.addEventListener('pointermove',e=>{if(dragCandidate&&Math.hypot(e.clientX-dragCandidate.startX,e.clientY-dragCandidate.startY)>7){beginDrag(dragCandidate,e);e.preventDefault();}else if(dragging){moveDrag(e.clientX,e.clientY);e.preventDefault();}} ,{passive:false});
+document.addEventListener('pointerup',e=>{if(dragging)finishDrag(e.clientX,e.clientY);else dragCandidate=null;});
+document.addEventListener('pointercancel',cleanupDrag);
+$$('.card').forEach(el=>{el.addEventListener('pointerdown',e=>{if(mobilePerformanceMode){el.classList.add('touch-pop');setTimeout(()=>el.classList.remove('touch-pop'),180)}queueDrag(e,'unit',el.dataset.type,UNIT_ICONS[el.dataset.type])});el.addEventListener('click',()=>{if(skipNextClick){skipNextClick=false;return;}const type=el.dataset.type,d=UNIT_DATA[type];if(game.state!=='playing')return;if(game.coins.player<d.cost||game.cool.player[type]>0){game.hint('金币不足或卡牌尚未冷却');return;}game.select('unit',type);});});
+$('#potionBtn').addEventListener('pointerdown',e=>queueDrag(e,'potion',null,'🧪'));
+$('#potionBtn').addEventListener('click',()=>{if(skipNextClick){skipNextClick=false;return;}if(game.state==='playing')game.hint('按住魔力药水，拖到想强化的卡牌上')});
+$('#burstBtn').addEventListener('pointerdown',e=>queueDrag(e,'burst',null,'💥'));
+$('#burstBtn').addEventListener('click',()=>{if(skipNextClick){skipNextClick=false;return;}if(game.state==='playing')game.select('burst')});
+$$('.mode-option').forEach(el=>el.addEventListener('click',()=>{$$('.mode-option').forEach(x=>x.classList.remove('active'));el.classList.add('active');game.mode=el.dataset.mode;game.buildPaths();}));
+$('#startBtn').addEventListener('click',()=>{game.duration=Number($('#durationSelect').value);game.start();enterMobileMode()});
+$('#restartBtn').addEventListener('click',()=>{if(typeof cleanupDrag==='function')cleanupDrag();game.start();});
+function updateSystemButtons(){const paused=game.state==='paused',active=game.state==='playing'||paused;const btn=$('#pauseBtn');btn.disabled=!active;btn.querySelector('.btn-icon').textContent=paused?'▶':'⏸';btn.querySelector('.btn-label').textContent=paused?'继续':'暂停';btn.title=paused?'继续对局':'暂停对局';btn.setAttribute('aria-label',paused?'继续':'暂停');$('#pauseBanner').classList.toggle('show',paused&&$('#reportOverlay').classList.contains('hidden'));}
+function returnHome(){if(typeof cleanupDrag==='function')cleanupDrag();game.state='menu';game.clearSelection();hideAllOverlays();$('#menuOverlay').classList.remove('hidden');audio.stopGame();updateSystemButtons();}
+function togglePause(){if(game.state==='playing'){if(typeof cleanupDrag==='function')cleanupDrag();game.state='paused';audio.pauseGame();game.hint('对局已暂停');}else if(game.state==='paused'){game.state='playing';audio.resumeGame();game.hint('对局继续');}updateSystemButtons();}
+$('#homeBtn').addEventListener('click',returnHome);$('#pauseBtn').addEventListener('click',togglePause);$('#backMenuBtn').addEventListener('click',returnHome);
+let reportReturnState='menu';
+function showReport(){reportReturnState=game.state;if(game.state==='playing'){if(typeof cleanupDrag==='function')cleanupDrag();game.state='paused';audio.pauseGame();}$('#reportOverlay').classList.remove('hidden');updateSystemButtons();}
+$('#reportBtn').addEventListener('click',showReport);$('#menuReportBtn').addEventListener('click',showReport);$('#closeReportBtn').addEventListener('click',()=>{$('#reportOverlay').classList.add('hidden');if(reportReturnState==='playing'){game.state='playing';audio.resumeGame();}updateSystemButtons();});
+$('#audioBtn').addEventListener('click',()=>{audio.ensureContext();const m=audio.toggle();if(game.state==='playing'&&!m&&audio.bgm.paused)audio.playBgm(false);$('#audioBtn').textContent=m?'🔇':'🔊'});
+$('#fullBtn').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await shell.requestFullscreen();else await document.exitFullscreen();}catch(e){game.hint('浏览器未允许全屏')}});
+function hideAllOverlays(){$('#menuOverlay').classList.add('hidden');$('#resultOverlay').classList.add('hidden');$('#reportOverlay').classList.add('hidden')}
+updateSystemButtons();
+})();
+</script>
+</body>
+</html>
