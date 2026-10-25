@@ -1,0 +1,36 @@
+{
+  "source": "Android /system/fonts/NotoColorEmoji.ttf",
+  "sourceVersion": "Version 2.051;GOOG;noto-emoji:20250818:e92753bfa55fd449e427d4d325f9c8c40408c74e",
+  "copyright": "Copyright 2022 Google Inc.",
+  "sourceSha256": "469e3b92d63cfc203789f8742f1835b8672c7b5995ab4a832f1699b712a5afcc",
+  "license": "OFL-1.1",
+  "atlasSize": [
+    1280,
+    1024
+  ],
+  "cellSize": 256,
+  "renderFontSize": 192,
+  "symbols": [
+    "🐍",
+    "🦁",
+    "🐘",
+    "🐉",
+    "🧪",
+    "👑",
+    "💢",
+    "🔥",
+    "⚔",
+    "💥",
+    "🌸",
+    "🌼",
+    "🍒",
+    "🟡",
+    "🏠",
+    "📊",
+    "🔇",
+    "🔊",
+    "⏸",
+    "▶"
+  ],
+  "atlasSha256": "62450c7b652386c636e9e95e7b593966eb2eff983c7507d6af333f6ab8e4e37a"
+}

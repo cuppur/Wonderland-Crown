@@ -9,6 +9,7 @@
 <title>奇境王冠</title>
 <!-- UI decision: pastel fairy-tale HUD with cards/coins below, tactics at lower left, and all controls outside the road-safe battle zone. -->
 <link rel="stylesheet" href="./css/style.css" />
+<link rel="preload" as="image" href="./assets/emoji/mobile-emoji-atlas.png?v=20261025-phone1" />
 </head>
 <body>
 <div id="app">
@@ -43,7 +44,7 @@
         <button id="potionBtn" class="tactic" title="魔力药水：拖到卡牌，强化下一次部署"><span class="cost">5</span><span class="skill-art">🧪</span><strong>魔力药水</strong><span class="skill-count">强化 ×1</span><div class="cool-mask"></div><div class="cool-label"></div></button>
         <button id="burstBtn" class="tactic" title="爆裂炮阵：点击或拖到道路，连续10炮"><span class="cost">20</span><span class="skill-art"><svg viewBox="0 0 70 52" aria-hidden="true"><ellipse cx="35" cy="47" rx="24" ry="3.5" fill="#bc9b76"/><rect x="20" y="15" width="40" height="15" rx="7.5" fill="#676c79" transform="rotate(-14 40 22)"/><rect x="53" y="10" width="8" height="19" rx="3" fill="#4a4f5f" transform="rotate(-14 57 19)"/><circle cx="24" cy="36" r="10" fill="#c98a4b" stroke="#8b5a32" stroke-width="2.5"/><circle cx="24" cy="36" r="3" fill="#f7c94f"/><rect x="8" y="38" width="30" height="7" rx="3.5" fill="#a46a3c"/></svg></span><strong>爆裂炮阵</strong><span class="skill-count">大炮 ×10</span><div class="cool-mask"></div><div class="cool-label"></div></button>
       </div>
-      <div id="resourceBox" class="glass"><div id="coinText">🟡 15.0</div><div id="coinBar"><div id="coinFill"></div></div><div id="income"><span class="income-label">金币增长：</span>1 / 秒</div></div>
+      <div id="resourceBox" class="glass"><div id="coinText">🟡 <span id="coinAmount">15.0</span></div><div id="coinBar"><div id="coinFill"></div></div><div id="income"><span class="income-label">金币增长：</span>1 / 秒</div></div>
       <button class="card" data-type="snake"><div class="card-art">🐍</div><div class="cost">10</div><div class="card-name">毒影蛇</div><div class="card-role">快速刺客</div><div class="cool-mask"></div><div class="cool-label"></div></button>
       <button class="card" data-type="lion"><div class="card-art">🦁</div><div class="cost">10</div><div class="card-name">圣鬃狮</div><div class="card-role">均衡战士</div><div class="cool-mask"></div><div class="cool-label"></div></button>
       <button class="card" data-type="elephant"><div class="card-art">🐘</div><div class="cost">10</div><div class="card-name">磐石象</div><div class="card-role">慢速坦克</div><div class="cool-mask"></div><div class="cool-label"></div></button>
@@ -96,6 +97,7 @@
 </div>
 <script src="./js/candy-field.js?v=20261011-meadow1"></script>
 <script src="./js/ordinary-ai.js?v=20261011-meadow1"></script>
+<script src="./js/mobile-emoji.js?v=20261025-phone1"></script>
 <script>
 (() => {
 'use strict';
@@ -311,7 +313,7 @@ class Game{
 
  updateAI(dt){this.aiCommander ||= new OrdinaryCommander('enemy',{units:UNIT_DATA,buffs:BUFFS,potion:POTION,burst:BURST,fxTiming:FX_TIMING});this.aiCommander.update(this);this.aiLastDeployAt=this.aiCommander.lastDeploy;}
 
- updateHUD(){const pt=this.towers.player,et=this.towers.enemy;$('#playerHpFill').style.width=`${pt.hp/pt.maxHp*100}%`;$('#enemyHpFill').style.width=`${et.hp/et.maxHp*100}%`;$('#playerHpText').textContent=`${Math.ceil(pt.hp)} / ${pt.maxHp}`;$('#enemyHpText').textContent=`${Math.ceil(et.hp)} / ${et.maxHp}`;if(Number.isFinite(this.timeLeft)){const m=Math.floor(this.timeLeft/60),s=Math.floor(this.timeLeft%60);$('#timer').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;}else $('#timer').textContent='∞';$('#modeLabel').textContent=this.mode==='cross'?'交汇战线':'三路战线';$('#coinText').textContent=`🟡 ${this.coins.player.toFixed(1)}`;$('#coinFill').style.width=`${clamp(this.coins.player/20*100,0,100)}%`;
+ updateHUD(){const pt=this.towers.player,et=this.towers.enemy;$('#playerHpFill').style.width=`${pt.hp/pt.maxHp*100}%`;$('#enemyHpFill').style.width=`${et.hp/et.maxHp*100}%`;$('#playerHpText').textContent=`${Math.ceil(pt.hp)} / ${pt.maxHp}`;$('#enemyHpText').textContent=`${Math.ceil(et.hp)} / ${et.maxHp}`;if(Number.isFinite(this.timeLeft)){const m=Math.floor(this.timeLeft/60),s=Math.floor(this.timeLeft%60);$('#timer').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;}else $('#timer').textContent='∞';$('#modeLabel').textContent=this.mode==='cross'?'交汇战线':'三路战线';$('#coinAmount').textContent=this.coins.player.toFixed(1);$('#coinFill').style.width=`${clamp(this.coins.player/20*100,0,100)}%`;
   for(const [type,d] of Object.entries(UNIT_DATA)){const el=$(`.card[data-type="${type}"]`),cd=this.cool.player[type]||0;el.classList.toggle('disabled',this.coins.player<d.cost||cd>0);el.classList.toggle('armed',this.potionArmed.player===type);el.querySelector('.cool-mask').style.height=`${cd/d.cooldown*100}%`;el.querySelector('.cool-label').textContent=cd>0?cd.toFixed(1):'';}
   this.updateTacticDom($('#potionBtn'),this.tacticCool.player.potion,POTION.cooldown,this.coins.player<POTION.cost||!!this.potionArmed.player);this.updateTacticDom($('#burstBtn'),this.tacticCool.player.burst,BURST.cooldown,this.coins.player<BURST.cost);updateSystemButtons();
  }
@@ -340,14 +342,14 @@ class Game{
   ctx.fillStyle=team.dark;ctx.beginPath();ctx.ellipse(0,r*.13,r,r*.42,0,0,TAU);ctx.fill();
   ctx.fillStyle=u.side==='player'?'#e0f1ff':'#ffe3eb';ctx.strokeStyle=team.main;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,r,r*.42,0,0,TAU);ctx.fill();ctx.stroke();
   ctx.save();ctx.translate(0,-r-hop);ctx.scale(1+u.attackAnim*.12,1+u.attackAnim*.12);
-  // Segoe UI Emoji 的蛇头默认朝左，与象、龙使用相同的行进镜像规则。
+  // 固定手机 Emoji 的蛇头默认朝左，与象、龙使用相同的行进镜像规则。
   const faceLeft=['snake','lion','elephant','dragon'].includes(u.type);if(faceLeft===(Math.cos(u.facing)>0))ctx.scale(-1,1);
-  ctx.globalAlpha=u.hitFlash>0?.7:1;ctx.font=`${Math.round(r*2.05)}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(UNIT_ICONS[u.type],0,0);ctx.restore();
+  ctx.globalAlpha=u.hitFlash>0?.7:1;ctx.font=`${Math.round(r*2.05)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';MobileEmoji.draw(ctx,UNIT_ICONS[u.type],0,0);ctx.restore();
   if(u.poisons.length){ctx.fillStyle='rgba(80,190,82,.24)';ctx.beginPath();ctx.ellipse(0,0,r,r*.42,0,0,TAU);ctx.fill();}
-  ctx.font=`${Math.round(r*.8)}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
-  if(u.heavyReady)ctx.fillText('💢',r*.85,-r*1.7);if(u.buffed)ctx.fillText('👑',0,-r*2.2-hop);
+  ctx.font=`${Math.round(r*.8)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  if(u.heavyReady)MobileEmoji.draw(ctx,'💢',r*.85,-r*1.7);if(u.buffed)MobileEmoji.draw(ctx,'👑',0,-r*2.2-hop);
   if(u.poisons.length)this.drawPoisonMark(r*1.1,-r*1.8,16);
-  if(u.burn>0){const flicker=Math.sin(performance.now()/85+u.id)*2;ctx.fillText('🔥',-r*.3,-r*.9+flicker);ctx.fillText('🔥',r*.35,-r*.75-flicker);}
+  if(u.burn>0){const flicker=Math.sin(performance.now()/85+u.id)*2;MobileEmoji.draw(ctx,'🔥',-r*.3,-r*.9+flicker);MobileEmoji.draw(ctx,'🔥',r*.35,-r*.75-flicker);}
   ctx.restore();this.drawUnitBars(u);
  }
 
@@ -371,15 +373,15 @@ class Game{
  }
 
  drawFx(f){const q=1-f.t/f.max;ctx.save();const p=CandyField.project(this.field,f.x,f.y);ctx.translate(p.x,p.y);ctx.scale(this.unitScale()*p.k,this.unitScale()*p.k);if(f.kind==='summon'){ctx.strokeStyle=f.side==='player'?`rgba(91,183,255,${1-q})`:`rgba(255,105,118,${1-q})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,10+q*42,0,TAU);ctx.stroke();for(let i=0;i<8;i++){ctx.rotate(TAU/8);ctx.fillStyle=`rgba(255,239,170,${1-q})`;ctx.fillRect(20+q*20,-2,8,4);}}
-   else if(f.kind==='potion'){ctx.globalAlpha=1-q;ctx.font='28px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('👑',0,-24-q*10);}
+   else if(f.kind==='potion'){ctx.globalAlpha=1-q;ctx.font='28px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';MobileEmoji.draw(ctx,'👑',0,-24-q*10);}
   else if(f.kind==='burstPending'){const pulse=.5+.5*Math.sin(performance.now()/80);ctx.strokeStyle=`rgba(255,92,53,${.5+pulse*.35})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,25+pulse*8,0,TAU);ctx.stroke();ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(13,0);ctx.moveTo(0,-13);ctx.lineTo(0,13);ctx.stroke();}
    else if(f.kind==='muzzle'){ctx.rotate(f.angle);ctx.globalAlpha=1-q;ctx.fillStyle='#fff4b0';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(18-q*8,-7+q*4);ctx.lineTo(29-q*13,0);ctx.lineTo(18-q*8,7-q*4);ctx.closePath();ctx.fill();ctx.fillStyle='#ffae45';ctx.beginPath();ctx.arc(2,0,7*(1-q),0,TAU);ctx.fill();}
    else if(f.kind==='smoke'){ctx.rotate(f.angle);ctx.globalAlpha=(1-q)*.42;ctx.fillStyle='#d8d4dc';const smokeCount=mobilePerformanceMode?1:3;for(let i=0;i<smokeCount;i++){const drift=8+q*(18+i*9),side=(i-(smokeCount-1)/2)*5;ctx.beginPath();ctx.arc(drift,side-q*5,5+q*(4+i),0,TAU);ctx.fill();}}
     else if(f.kind==='explosion'||f.kind==='fireHit'){const r=8+q*(f.kind==='explosion'?66:70);const g=ctx.createRadialGradient(0,0,2,0,0,r);g.addColorStop(0,`rgba(255,255,210,${1-q})`);g.addColorStop(.25,`rgba(255,156,48,${1-q})`);g.addColorStop(1,'rgba(127,30,20,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();}
   else if(f.kind==='slash'){ctx.strokeStyle=`rgba(255,245,180,${1-q})`;ctx.lineWidth=6*(1-q);ctx.beginPath();ctx.arc(0,0,20+q*23,-1.2,1.2);ctx.stroke();}
    else if(f.kind==='slam'){ctx.strokeStyle=`rgba(255,208,95,${1-q})`;ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,15+q*58,0,TAU);ctx.stroke();}
-   else if(f.kind==='heavy'){ctx.globalAlpha=1-q;ctx.font='26px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('💢',18,-18-q*10);}
-  else if(f.kind==='clash'){const pulse=.68+Math.sin(q*Math.PI)*.62;ctx.globalAlpha=(1-q)*.95;ctx.scale(pulse,pulse);ctx.font='25px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('⚔️',0,0);}
+   else if(f.kind==='heavy'){ctx.globalAlpha=1-q;ctx.font='26px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';MobileEmoji.draw(ctx,'💢',18,-18-q*10);}
+  else if(f.kind==='clash'){const pulse=.68+Math.sin(q*Math.PI)*.62;ctx.globalAlpha=(1-q)*.95;ctx.scale(pulse,pulse);ctx.font='25px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';MobileEmoji.draw(ctx,'⚔️',0,0);}
   else if(f.kind==='lionHeal'){ctx.globalAlpha=1-q;ctx.strokeStyle='#8effb0';ctx.lineWidth=4*(1-q)+1;ctx.shadowColor='#52ff87';ctx.shadowBlur=10;ctx.beginPath();ctx.arc(0,0,12+q*32,0,TAU);ctx.stroke();ctx.fillStyle='#8effb0';for(let i=0;i<4;i++){const a=-Math.PI/2+i*TAU/4+q*.7,x=Math.cos(a)*(18+q*23),y=Math.sin(a)*(14+q*20)-q*16;ctx.save();ctx.translate(x,y);ctx.scale(.65,.65);ctx.beginPath();ctx.moveTo(0,6);ctx.bezierCurveTo(-14,-3,-8,-14,0,-6);ctx.bezierCurveTo(8,-14,14,-3,0,6);ctx.fill();ctx.restore();}}
   else if(f.kind==='death'){ctx.globalAlpha=1-q;for(let i=0;i<9;i++){const a=i*2.4;ctx.fillStyle=f.side==='player'?'#68bfff':'#ff6d78';ctx.fillRect(Math.cos(a)*(q*36),Math.sin(a)*(q*36),5,5);}}
   ctx.restore();}
@@ -438,7 +440,7 @@ canvas.addEventListener('pointerdown',e=>{if(dragCandidate||dragging)return;e.pr
 let dragCandidate=null,dragging=null,skipNextClick=false;
 function canStartDrag(kind,type){if(game.state!=='playing')return false;if(kind==='unit'){const d=UNIT_DATA[type];if(game.coins.player<d.cost||game.cool.player[type]>0){game.hint('金币不足或卡牌尚未冷却');return false;}}if(kind==='potion'&&(game.coins.player<POTION.cost||game.tacticCool.player.potion>0||game.potionArmed.player)){game.hint(game.potionArmed.player?'已有一张卡牌等待药水强化':'金币不足或药水尚未冷却');return false;}if(kind==='burst'&&(game.coins.player<BURST.cost||game.tacticCool.player.burst>0)){game.hint('金币不足或炮阵尚未冷却');return false;}return true;}
 function queueDrag(e,kind,type,icon){if(!canStartDrag(kind,type))return;dragCandidate={kind,type,icon,startX:e.clientX,startY:e.clientY};}
-function beginDrag(c,e){if(game.state!=='playing'){cleanupDrag();return;}const g=document.createElement('div');g.className='drag-ghost '+(c.kind==='potion'?'potion':c.kind==='burst'?'burst':'');g.textContent=c.icon;document.body.appendChild(g);dragging={...c,ghost:g};dragCandidate=null;moveDrag(e.clientX,e.clientY);if(c.kind==='unit')game.select('unit',c.type);else if(c.kind==='burst')game.select('burst');audio.start();}
+function beginDrag(c,e){if(game.state!=='playing'){cleanupDrag();return;}const g=document.createElement('div');g.className='drag-ghost '+(c.kind==='potion'?'potion':c.kind==='burst'?'burst':'');MobileEmoji.set(g,c.icon);document.body.appendChild(g);dragging={...c,ghost:g};dragCandidate=null;moveDrag(e.clientX,e.clientY);if(c.kind==='unit')game.select('unit',c.type);else if(c.kind==='burst')game.select('burst');audio.start();}
 function moveDrag(x,y){if(!dragging)return;dragging.ghost.style.left=x+'px';dragging.ghost.style.top=y+'px';$$('.card').forEach(c=>c.classList.remove('potion-target'));if(dragging.kind==='potion'){const el=document.elementFromPoint(x,y)?.closest?.('.card');if(el)el.classList.add('potion-target');game.hoverLane=-1;return;}const r=canvas.getBoundingClientRect();if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){const p=worldPoint({clientX:x,clientY:y}),target=game.nearestLanePoint(p);game.pointer=p;game.hoverLane=target.d<=DEPLOY_SNAP_RADIUS?target.i:-1;}else game.hoverLane=-1;}
 function finishDrag(x,y){if(game.state!=='playing'){cleanupDrag();return;}if(!dragging)return;const d=dragging;skipNextClick=true;setTimeout(()=>{skipNextClick=false},350);if(d.kind==='potion'){const card=document.elementFromPoint(x,y)?.closest?.('.card');if(card){if(!game.armPotion('player',card.dataset.type))game.hint('药水无法使用：请检查金币、冷却或待强化卡牌');}else game.hint('请把魔力药水拖到一张卡牌上');}else{const r=canvas.getBoundingClientRect();if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){const p=worldPoint({clientX:x,clientY:y}),target=game.nearestLanePoint(p);if(d.kind==='unit'){if(target.d>DEPLOY_SNAP_RADIUS)game.hint('请拖到道路范围内');else if(!game.deploy('player',d.type,target.i))game.hint('金币不足或卡牌尚未冷却');}else if(d.kind==='burst'){if(target.d>DEPLOY_SNAP_RADIUS)game.hint('已取消爆裂炮阵');else if(!game.useBurst('player',target.i))game.hint('金币不足或炮阵尚未冷却');}}else game.hint(d.kind==='unit'?'请拖到任意道路位置':'已取消爆裂炮阵');}cleanupDrag();}
 function cleanupDrag(){if(dragging?.ghost)dragging.ghost.remove();dragging=null;dragCandidate=null;$$('.card').forEach(c=>c.classList.remove('potion-target'));game.hoverLane=-1;game.clearSelection();}
@@ -453,7 +455,7 @@ $('#burstBtn').addEventListener('click',()=>{if(skipNextClick){skipNextClick=fal
 $$('.mode-option').forEach(el=>el.addEventListener('click',()=>{$$('.mode-option').forEach(x=>x.classList.remove('active'));el.classList.add('active');$$('.mode-option').forEach(x=>x.setAttribute('aria-pressed',String(x===el)));game.mode=el.dataset.mode;game.buildPaths();}));
 $('#startBtn').addEventListener('click',()=>{const value=$('#durationSelect').value;game.duration=value==='unlimited'?Infinity:Number(value);game.start();enterMobileMode()});
 $('#restartBtn').addEventListener('click',()=>{if(typeof cleanupDrag==='function')cleanupDrag();game.start();});
-function updateSystemButtons(){const paused=game.state==='paused',active=game.state==='playing'||paused;const btn=$('#pauseBtn');btn.disabled=!active;btn.querySelector('.btn-icon').textContent=paused?'▶':'⏸';btn.querySelector('.btn-label').textContent=paused?'继续':'暂停';btn.title=paused?'继续对局':'暂停对局';btn.setAttribute('aria-label',paused?'继续':'暂停');$('#pauseBanner').classList.toggle('show',paused&&$('#reportOverlay').classList.contains('hidden'));}
+function updateSystemButtons(){const paused=game.state==='paused',active=game.state==='playing'||paused;const btn=$('#pauseBtn');btn.disabled=!active;MobileEmoji.set(btn.querySelector('.btn-icon'),paused?'▶':'⏸');btn.querySelector('.btn-label').textContent=paused?'继续':'暂停';btn.title=paused?'继续对局':'暂停对局';btn.setAttribute('aria-label',paused?'继续':'暂停');$('#pauseBanner').classList.toggle('show',paused&&$('#reportOverlay').classList.contains('hidden'));}
 function returnHome(){if(typeof cleanupDrag==='function')cleanupDrag();game.state='menu';game.pauseReasons.clear();game.accumulator=0;game.last=0;game.battleEvents=[];game.clearSelection();hideAllOverlays();$('#menuOverlay').classList.remove('hidden');audio.stopGame();updateSystemButtons();}
 function togglePause(){if(game.state==='playing'){game.setPause('manual',true);game.hint('对局已暂停');}else if(game.state==='paused'){game.setPause('suspended',false);game.setPause('manual',false);if(game.state==='playing')game.hint('对局继续');}updateSystemButtons();}
 function closeGameMenu(){ $('#topButtons').classList.remove('open');$('#menuBtn').setAttribute('aria-expanded','false'); }
@@ -466,7 +468,7 @@ let reportReturnState='menu';
 function showReport(){reportReturnState=game.state;game.setPause('report',true);$('#reportFormula').open=!mobilePerformanceMode;$('#reportContent').scrollTop=0;$('#reportOverlay').classList.remove('hidden');shell.classList.add('report-open');updateSystemButtons();}
 function closeReport(){if($('#reportOverlay').classList.contains('hidden'))return false;$('#reportOverlay').classList.add('hidden');shell.classList.remove('report-open');game.setPause('report',false);updateSystemButtons();return true;}
 $('#reportBtn').addEventListener('click',showReport);$('#menuReportBtn').addEventListener('click',showReport);$('#closeReportBtn').addEventListener('click',closeReport);
-$('#audioBtn').addEventListener('click',()=>{audio.ensureContext();const m=audio.toggle();if(game.state==='playing'&&!m&&audio.bgm.paused)audio.playBgm(false);$('#audioBtn .btn-icon').textContent=m?'🔇':'🔊'});
+$('#audioBtn').addEventListener('click',()=>{audio.ensureContext();const m=audio.toggle();if(game.state==='playing'&&!m&&audio.bgm.paused)audio.playBgm(false);MobileEmoji.set($('#audioBtn .btn-icon'),m?'🔇':'🔊')});
 $('#fullBtn').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await shell.requestFullscreen();else await document.exitFullscreen();}catch(e){game.hint('浏览器未允许全屏')}});
 function hideAllOverlays(){closeGameMenu();$('#menuOverlay').classList.add('hidden');$('#resultOverlay').classList.add('hidden');$('#reportOverlay').classList.add('hidden');shell.classList.remove('report-open')}
 updateSystemButtons();

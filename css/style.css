@@ -1,8 +1,11 @@
 :root{
   --cream:#fff8e9;--ink:#694635;--blue:#5aa9f0;--blue-dark:#2f72bd;--red:#f27384;--red-dark:#c4485e;
   --outline:#ba8b65;--ui:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
-  --emoji:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;
+  --emoji:sans-serif;
 }
+.emoji-icon,#centerHud::before,#bottomDock::before,#bottomDock::after{background-image:url("../assets/emoji/mobile-emoji-atlas.png?v=20261025-phone1");background-repeat:no-repeat;background-size:6.6666667em 5.3333333em;background-position:calc(var(--emoji-x,0)*-1.3333333em) calc(var(--emoji-y,0)*-1.3333333em)}
+.emoji-icon{display:inline-block;width:1.3333333em;height:1.3333333em;vertical-align:-.25em;text-indent:-999em;overflow:hidden;white-space:nowrap;flex:none}
+#coinText .emoji-icon{font-size:.8em;vertical-align:-.18em;margin-right:-.3em}
 *{box-sizing:border-box}
 html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#b5df92;color:var(--ink);font-family:var(--ui);-webkit-tap-highlight-color:transparent}
 button,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
@@ -28,7 +31,7 @@ button:focus-visible,select:focus-visible,.mode-option:focus-visible{outline:3px
 .hp-text{position:absolute;top:.15rem;right:0;font:bold max(8px,1.05rem)/1 "Segoe UI",sans-serif;opacity:.8;white-space:nowrap}
 #enemyHud .hp-text{right:auto;left:0}
 #centerHud{position:relative;min-width:12.2rem;height:5.6rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;padding:.7rem 1.5rem .3rem;border-radius:1.3rem 1.3rem 1.8rem 1.8rem;border-color:#b98154;background:linear-gradient(#ffb1cd 0 30%,#fff5dc 30% 78%,#eabb80 78%);box-shadow:0 .3rem rgba(160,111,65,.3)}
-#centerHud::before{content:"🍒";position:absolute;top:-.8rem;left:50%;transform:translateX(-50%);font:1.6rem var(--emoji)}
+#centerHud::before{content:"";--emoji-x:2;--emoji-y:2;position:absolute;top:-.8rem;left:50%;transform:translateX(-50%);width:1.3333333em;height:1.3333333em;font:1.6rem var(--emoji)}
 #gameTitle{display:none}#timer{font:900 max(17px,2.65rem)/1 "Segoe UI",sans-serif;letter-spacing:.035em;font-variant-numeric:tabular-nums;color:#784b2d}
 #modeLabel{font-size:max(8px,.9rem);font-weight:800;color:#9c6342}
 #menuBtn{width:5rem;height:5rem;border-radius:50%;display:grid;place-items:center;background:var(--cream);border:max(1.5px,.2rem) solid #dec9a6;box-shadow:0 .25rem rgba(154,123,79,.3)}
@@ -42,7 +45,7 @@ button:focus-visible,select:focus-visible,.mode-option:focus-visible{outline:3px
 
 /* One tray, original saturated card gradients and orange resource block. */
 #bottomDock{position:absolute;z-index:8;left:50%;bottom:max(.9rem,env(safe-area-inset-bottom));transform:translateX(-50%);height:12.6rem;display:flex;align-items:stretch;gap:.62rem;padding:.62rem .8rem;border-radius:1.7rem;background:#f3dce8;border:max(2px,.25rem) solid #a06d9d;box-shadow:inset 0 .19rem #fff,0 0 0 max(1.5px,.19rem) #ffe8a1,0 .38rem #7a567d,0 .75rem 1.2rem rgba(56,40,61,.3)}
-#bottomDock::before,#bottomDock::after{position:absolute;top:-.82rem;font-family:var(--emoji);font-size:max(12px,1.2rem);line-height:1;z-index:4}#bottomDock::before{content:"🌸";left:1.1rem}#bottomDock::after{content:"🌼";right:1.1rem}
+#bottomDock::before,#bottomDock::after{content:"";--emoji-y:2;position:absolute;top:-.82rem;width:1.3333333em;height:1.3333333em;font-family:var(--emoji);font-size:max(12px,1.2rem);line-height:1;z-index:4}#bottomDock::before{--emoji-x:0;left:1.1rem}#bottomDock::after{--emoji-x:1;right:1.1rem}
 #tactical{display:flex;gap:.62rem;margin-right:.2rem}
 .tactic{position:relative;width:7.4rem;padding:.25rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;border:max(1.5px,.19rem) solid #fff1c8;border-radius:1.15rem;background:#d7b7e8;color:#613b65;box-shadow:inset 0 .13rem #fff,0 0 0 max(1.5px,.19rem) #7f5b98,0 .32rem #654777;overflow:hidden;touch-action:none}
 #burstBtn{background:#f3b184}.tactic .skill-art{font:3.1rem/1 var(--emoji);height:4rem;display:grid;place-items:center}.skill-art svg{width:5.4rem;height:4rem}

@@ -67,7 +67,8 @@ required = {
     "两地图缩略图": 'class="map-thumb"',
     "游戏标题": "<title>奇境王冠</title>",
     "外部样式入口": '<link rel="stylesheet" href="./css/style.css" />',
-    '微软 Emoji 字体': '--emoji:"Segoe UI Emoji"',
+    '固定手机 Emoji 绘制': 'MobileEmoji.draw(ctx,UNIT_ICONS[u.type],0,0)',
+    '固定手机 Emoji 图集': '../assets/emoji/mobile-emoji-atlas.png?v=20261025-phone1',
     "蛇最新属性": "snake:{name:'毒影蛇',cost:10,hp:500,attack:10,speed:80,range:40,interval:.2,cooldown:5,regen:10",
     "狮最新属性": "lion:{name:'圣鬃狮',cost:10,hp:700,attack:25,speed:60,range:50,interval:.5,cooldown:5,regen:15",
     "象最新属性": "elephant:{name:'磐石象',cost:10,hp:1000,attack:15,speed:40,range:60,interval:.8,cooldown:5,regen:20",
@@ -103,7 +104,7 @@ required = {
     "三路战线标题": "<b>三路战线</b><span>三条平行路线，战线清晰</span>",
     "交汇战线精简说明": "<b>交汇战线</b><span>三条道路汇入平滑路面</span>",
     '模式标题居中': '.mode-option b{display:block;text-align:center',
-    '计时器内层虚线隐藏': '#centerHud::before{content:"🍒"',
+    '计时器固定手机樱桃': '#centerHud::before{content:"";--emoji-x:2;--emoji-y:2;',
     "城门血量": "kind:'tower',side,hp:5000,maxHp:5000",
     "金币增长": "this.coins.player+=1*dt;this.coins.enemy+=1*dt;",
     "初始金币": "this.coins={player:15,enemy:15}",
@@ -136,8 +137,8 @@ required = {
     "基础棋子视觉缩小30%": "const UNIT_BASE_VISUAL_SCALE=.7;",
     "药水攻击距离同步放大": "u.range*=POTION.scale",
     "药水相对基础体型放大": "u.visualScale=UNIT_BASE_VISUAL_SCALE*POTION.scale",
-    "重击状态图标": "if(u.heavyReady)ctx.fillText('💢'",
-    "药水王冠状态": "if(u.buffed)ctx.fillText('👑'",
+    "重击状态图标": "if(u.heavyReady)MobileEmoji.draw(ctx,'💢'",
+    "药水王冠状态": "if(u.buffed)MobileEmoji.draw(ctx,'👑'",
     "中毒绿色视觉": "ctx.fillStyle='rgba(80,190,82,.24)'",
     "图片中毒标识": "ctx.drawImage(poisonStatusIcon,-size/2,-size/2,size,size)",
     "中毒图标缩小至60%": "size=s*1.35",
@@ -215,6 +216,7 @@ for asset in assets:
 
 png_assets = {
     ROOT / "assets" / "images" / "poison-status-icon-v1.png": (512, 512, True),
+    ROOT / "assets" / "emoji" / "mobile-emoji-atlas.png": (1280, 1024, True),
 }
 for asset, (min_w, min_h, needs_alpha) in png_assets.items():
     if not asset.is_file() or asset.stat().st_size <= 0:

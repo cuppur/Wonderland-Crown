@@ -66,7 +66,7 @@
 - 战场与单位识别优先，装饰不能干扰玩法。左侧蓝方、右侧红方。
 - 三条道路清楚，与草地边界分明。
 - 城堡覆盖三路，每路一个水平正对道路的门（左门朝右、右门朝左），门前有出生平台；每侧只有一门主炮。
-- 单位继续使用 Microsoft Segoe UI Emoji，不生成或替换动物立绘。
+- 单位及界面 Emoji 固定使用手机 Noto Color Emoji 2.051 导出的随包图集（用户于 2026-10-25 明确要求替换原 Microsoft Segoe UI Emoji）；战场与 DOM 共用 `assets/emoji/mobile-emoji-atlas.png`，不依赖系统 Emoji 字体，不生成动物立绘。来源、许可与再生成说明见 `assets/emoji/` 和 `tools/build_mobile_emoji.py`。
 - HUD、卡牌、技能做成可随屏幕比例缩放的独立 DOM 组件，不用固定贴图。
 
 ## 6. 开发限制

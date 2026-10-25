@@ -56,11 +56,47 @@
       "sha256": "3114445AC470ABE723E0BFF9B3E8F02255649D881340CDBF428FEDCDF6CD67D9",
       "source_reference_count": 1,
       "embedded_in_html": false
+    },
+    {
+      "type": "script",
+      "source": "js/mobile-emoji.js",
+      "publicPath": "js/mobile-emoji.js",
+      "bytes": 2196,
+      "sha256": "A58F0A85BADBE185C5653DD9C392E125720A4A2D041FD3C1100395BC326B8BDA",
+      "source_reference_count": 1,
+      "embedded_in_html": false
+    },
+    {
+      "type": "image",
+      "source": "assets/emoji/mobile-emoji-atlas.png",
+      "publicPath": "assets/emoji/mobile-emoji-atlas.png",
+      "bytes": 338721,
+      "sha256": "62450C7B652386C636E9E95E7B593966EB2EFF983C7507D6AF333F6AB8E4E37A",
+      "source_reference_count": 1,
+      "embedded_in_html": false
+    },
+    {
+      "type": "license",
+      "source": "assets/emoji/OFL.txt",
+      "publicPath": "assets/emoji/OFL.txt",
+      "bytes": 4301,
+      "sha256": "6A73F9541C2DE74158C0E7CF6B0A58EF774F5A780BF191F2D7EC9CC53EFE2BF2",
+      "source_reference_count": 0,
+      "embedded_in_html": false
+    },
+    {
+      "type": "metadata",
+      "source": "assets/emoji/source.json",
+      "publicPath": "assets/emoji/source.json",
+      "bytes": 742,
+      "sha256": "B6FC62A39892AA3F71A3FE2D64B0EA47536AC85F28E523EC8B8FE5C98719AC72",
+      "source_reference_count": 0,
+      "embedded_in_html": false
     }
   ],
   "fonts": [
     "Microsoft YaHei / Microsoft YaHei UI（系统字体）",
-    "Segoe UI Emoji / Apple Color Emoji / Noto Color Emoji（系统 Emoji 字体）",
+    "Noto Color Emoji 2.051 (fixed offline mobile emoji atlas)",
     "system-ui（系统回退字体）"
   ],
   "external_network_dependencies": [],

@@ -5,7 +5,7 @@
 公网：https://qijing-wangguan.lovable.app
 Lovable 项目：Wonderland Crown Portal（72e4454c-102f-490a-89bb-af66ac4996be）。
 
-项目为静态游戏，无构建步骤。部署 UI 的 index.html、css/、js/、assets/，必须包括 js/candy-field.js，并保留目录结构。
+项目为静态游戏，无构建步骤。部署 UI 的 index.html、css/、js/、assets/，必须包括 js/candy-field.js、js/ordinary-ai.js、js/mobile-emoji.js 及 assets/emoji/，并保留目录结构。手机 Emoji 图集为离线资源，漏传会导致动物与界面图标缺失。
 已有 Lovable 项目在 public/game/ 中保存原游戏，首页 iframe 加载 /game/index.html。更新时替换其中的游戏文件，保持游戏自身代码；发布后验证 /game/index.html 和所有资源。
 
 

@@ -14,11 +14,13 @@
 
 - 正式入口：index.html；发布需保留 css/、js/、assets/。
 - 单位：蛇、狮、象、龙；支持双地图、药水、炮阵、暂停、音频及数值报告。
+- Emoji：固定使用手机 Noto Color Emoji 2.051 导出的离线图集，电脑与手机共用同一套动物、技能和状态图标；来源及许可见 assets/emoji/。
 - 属性来源：单位属性表/ 中最新的日期工作簿，只读维护。
 - 静态检查：python tests/verify_game.py。
 - 浏览器回归：python tests/playtest_game.py。
 - 实际战斗属性：python tests/playtest_balance.py。
 - 手机专项：python tests/playtest_mobile.py。
+- Emoji 专项：python tests/playtest_emoji.py（Chromium/WebKit、桌面/触屏、双方朝向与离线入口）。
 - 启动器隔离：python tests/verify_launcher.py；真实入口与缓存回归：python tests/playtest_launcher.py。
 
 测试使用 Playwright 自带 headless 浏览器，不属于游戏运行依赖。
