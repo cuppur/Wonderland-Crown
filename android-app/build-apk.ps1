@@ -1,8 +1,8 @@
 param(
     [string]$Sdk = $env:ANDROID_SDK_ROOT,
     [string]$AdbDevice = '',
-    [int]$VersionCode = 20261024,
-    [string]$VersionName = '2026.10.24',
+    [int]$VersionCode = 20261025,
+    [string]$VersionName = '2026.10.25',
     [string]$SigningKey = ''
 )
 
@@ -58,8 +58,8 @@ $dexDir = Join-Path $build 'dex'
 $unsigned = Join-Path $build 'app-final-unsigned.apk'
 $aligned = Join-Path $build 'app-aligned.apk'
 $keystore = if ($SigningKey) { [System.IO.Path]::GetFullPath($SigningKey) } else { Join-Path $appRoot 'wonderland-crown-debug.keystore' }
-$finalApk = Join-Path $build 'WonderlandCrown-New.apk'
-$deliverable = Join-Path $outDir 'WonderlandCrown-New.apk'
+$finalApk = Join-Path $build 'WonderlandCrown.apk'
+$deliverable = Join-Path $outDir 'WonderlandCrown.apk'
 foreach ($path in @($generated, $classes, $dexDir)) {
     if (Test-Path -LiteralPath $path) { Assert-BuildPath $path; Remove-Item -LiteralPath $path -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $path | Out-Null

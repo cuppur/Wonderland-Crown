@@ -1,3 +1,15 @@
+# Android 更新与两个应用改名安装完成（2026-10-25）
+
+- 用户要求：将修复后的游戏安装到 USB 连接手机，新游戏显示为“奇境王冠”，原先旧游戏显示为“奇境王冠旧版”。按显示名称处理，内部包 ID 各自沿用原值，保留并装和应用数据。
+- UI 主线 Android manifest 的应用名称去掉“·新版”；默认版本更新为 2026.10.25 / 20261025，构建输出改为 `output/android/WonderlandCrown.apk`。APK 内九个运行文件与主线逐字节一致，包含蛇头朝向修复；沿用原 mobile 签名，APK 校验通过。
+- 设备 `479901bd` 上原旧游戏为 `com.qijingwangguan.game` 1.0.0，原新游戏为 `com.qijingwangguan.mobile` 2026.10.17。先提取两个已安装 APK 备份到 `output/android/installed-backup-20261025/`。
+- 旧包仅修改二进制 manifest 中的应用名称，保留 1.0.0 / versionCode 1、全部程序/游戏/资源文件及内部包 ID，使用匹配的原 Android debug 签名重新签名。最终旧包的 manifest 树除 label 外完全一致，其余 19 个非签名条目逐字节相同。
+- 两个 APK 均通过 `adb install -r` 成功更新，没有卸载或清除数据。两包首次安装时间分别仍为 2026-07-26、2026-10-17。两个 Activity 启动均返回 ok；手机实际截图检查新游戏首页、横屏战斗及蛇出兵通过。
+- 安装后重新从设备提取两包，SHA256 与交付 APK 完全相同。新包 `e298d83cdbcbde2fff8c7d096df6b2b139541e59916637a8475833e5b63fddef`，旧包 `64c0e9ebcb30b4f30b9c1e5c33d100560f3d88d7e6daeab97e5af69f6087095e`。
+- APK、签名/内容核验报告、改名脚本与手机截图保存在忽略目录 `output/android/`。静态七组全部 PASS；前一阶段浏览器 16 项和多尺寸截图已通过，游戏源码未再修改。本轮只本地提交，未推送或发布网站/GitHub Release。
+
+---
+
 # 蛇头朝向修复完成（2026-10-25）
 
 - 本轮用户要求：修复蛇行走时头朝向错误，并提供 UI、玩法等后续开发建议。

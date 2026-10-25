@@ -1,6 +1,6 @@
-# 奇境王冠·新版（Android）
+# 奇境王冠（Android）
 
-这是一个独立的离线 Android WebView 应用。应用名称为“奇境王冠·新版”，包名为 `com.qijingwangguan.mobile`，因此会和旧版 `com.qijingwangguan.game` 并排安装。
+这是一个独立的离线 Android WebView 应用。应用名称为“奇境王冠”，内部包 ID 为 `com.qijingwangguan.mobile`，与旧版 `com.qijingwangguan.game` 并排安装。2026.10.25 起去掉名称中的“·新版”，沿用原包 ID 与签名，可直接更新已有应用并保留数据。
 
 APK 内包含游戏运行所需的 `index.html`、`css/`、`js/` 和 `assets/`，可离线游玩。安装包不含 个人凭据、本地代理或测试文件。游戏运行时使用全屏横屏布局。
 
@@ -12,7 +12,7 @@ APK 内包含游戏运行所需的 `index.html`、`css/`、`js/` 和 `assets/`�
 ./android-app/build-apk.ps1
 ```
 
-生成的签名调试 APK 在 `output/android/WonderlandCrown-New.apk`。个人签名保存在忽略提交的 `wonderland-crown-debug.keystore`，让后续版本能更新同一个新版应用。脚本可传入 `-AdbDevice <设备序列号>`，用于构建后安装到指定手机；安装前会核对旧游戏 `com.qijingwangguan.game` 仍在设备上。
+生成的签名调试 APK 在 `output/android/WonderlandCrown.apk`，默认版本为 2026.10.25 / 20261025。个人签名保存在忽略提交的 `wonderland-crown-debug.keystore`，让后续版本能更新同一个应用。脚本可传入 `-AdbDevice <设备序列号>`，用于构建后安装到指定手机；安装前会核对旧游戏 `com.qijingwangguan.game` 仍在设备上。
 
 ## GitHub Release（2026.10.24）
 
