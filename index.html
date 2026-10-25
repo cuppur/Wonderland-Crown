@@ -340,7 +340,8 @@ class Game{
   ctx.fillStyle=team.dark;ctx.beginPath();ctx.ellipse(0,r*.13,r,r*.42,0,0,TAU);ctx.fill();
   ctx.fillStyle=u.side==='player'?'#e0f1ff':'#ffe3eb';ctx.strokeStyle=team.main;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,r,r*.42,0,0,TAU);ctx.fill();ctx.stroke();
   ctx.save();ctx.translate(0,-r-hop);ctx.scale(1+u.attackAnim*.12,1+u.attackAnim*.12);
-  const faceLeft=['lion','elephant','dragon'].includes(u.type);if(faceLeft===(Math.cos(u.facing)>0))ctx.scale(-1,1);
+  // Segoe UI Emoji 的蛇头默认朝左，与象、龙使用相同的行进镜像规则。
+  const faceLeft=['snake','lion','elephant','dragon'].includes(u.type);if(faceLeft===(Math.cos(u.facing)>0))ctx.scale(-1,1);
   ctx.globalAlpha=u.hitFlash>0?.7:1;ctx.font=`${Math.round(r*2.05)}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(UNIT_ICONS[u.type],0,0);ctx.restore();
   if(u.poisons.length){ctx.fillStyle='rgba(80,190,82,.24)';ctx.beginPath();ctx.ellipse(0,0,r,r*.42,0,0,TAU);ctx.fill();}
   ctx.font=`${Math.round(r*.8)}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
