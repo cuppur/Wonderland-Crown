@@ -31,7 +31,6 @@
 │  ├─ images/                 # 中毒状态图标（地面/建筑使用程序绘制）
 │  ├─ audio/                  # BGM.ogg、cannon1.mp3（单发）、explosions.mp3（连发）
 │  └─ data/resource-manifest.json
-├─ design/                    # UI 重构展示页与截图，不是正式代码
 ├─ tests/verify_game.py        # 静态/语法/属性表/资源契约
 ├─ tests/playtest_game.py      # Playwright 实测；启动临时服务器并保存截图
 ├─ 单位属性表/                 # 按日期命名的 xlsx，最新一份是数值来源，只读
