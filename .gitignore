@@ -49,11 +49,16 @@ Desktop.ini
 pptx_build/
 
 # Reproducible Playwright screenshots and local reports
-output/playwright/
-output/android/
-output/emoji-source/
+/output/
 android-app/build/
 android-app/*.keystore
+
+# Personal balance workbooks
+/单位属性表/
+*.xlsx
+*.xls
+*.xlsm
+*.xlsb
 
 # Local checkouts and encrypted API configuration
 .claude/

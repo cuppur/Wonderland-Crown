@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import argparse
 import shutil
 import struct
 import subprocess
@@ -39,15 +40,20 @@ if not HTML.is_file():
 if not STYLE.is_file():
     fail(f"找不到外部样式文件：{STYLE}")
 
+parser = argparse.ArgumentParser(description="验证游戏源码和运行资源")
+parser.add_argument("--require-balance-table", action="store_true", help="修改单位数值时要求同时检查本地属性表")
+args = parser.parse_args()
 tables = [p for p in TABLE_DIR.glob("*.xlsx") if p.stem.isdigit()]
-if not tables:
+if not tables and (args.require_balance_table or TABLE_DIR.is_dir()):
     fail("单位属性表目录中没有按日期命名的 xlsx")
-latest = max(tables, key=lambda p: int(p.stem))
-if latest.name != EXPECTED_TABLE:
-    fail(f"发现更新的属性表 {latest.name}；请先重新同步游戏数值")
-table_hash = hashlib.sha256(latest.read_bytes()).hexdigest().upper()
-if table_hash not in EXPECTED_TABLE_SHA256:
-    fail(f"{latest.name} 内容已变化；请重新读取并同步属性")
+if tables:
+    latest = max(tables, key=lambda p: int(p.stem))
+    if latest.name != EXPECTED_TABLE:
+        fail(f"发现更新的属性表 {latest.name}；请先重新同步游戏数值")
+    table_hash = hashlib.sha256(latest.read_bytes()).hexdigest().upper()
+    if table_hash not in EXPECTED_TABLE_SHA256:
+        fail(f"{latest.name} 内容已变化；请重新读取并同步属性")
+    print(f"[PASS] 本地属性表 {latest.name} 日期与哈希一致")
 
 html_source = HTML.read_text(encoding="utf-8")
 source = html_source + "\n" + STYLE.read_text(encoding="utf-8") + "\n" + (ROOT / "js/candy-field.js").read_text(encoding="utf-8") + "\n" + (ROOT / "js/ordinary-ai.js").read_text(encoding="utf-8")
@@ -266,7 +272,6 @@ for resource in manifest["resources"]:
     if not (ROOT / resource["publicPath"]).is_file():
         fail(f"manifest 引用不存在的文件：{resource['publicPath']}")
 
-print("[PASS] 最新属性表未被修改，且仍为 20261010.xlsx")
 print("[PASS] 四单位、药水、城门、金币、爆裂炮和守门炮静态配置已同步")
 print("[PASS] 一体托盘、原版卡牌、双地图与收纳系统菜单契约存在")
 print("[PASS] BGM、单发炮、连发炮资源存在，音画限时逻辑存在")

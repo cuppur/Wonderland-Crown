@@ -10,13 +10,13 @@
 
 ## 2. 运行与测试
 
-- 一键启动：根目录「一键启动-普通游戏.cmd」，由 tools/launch_game.py 定位 UI 主分支并启动本地服务。
+- 一键启动：根目录「一键启动.cmd」，由 tools/launch_game.py 从当前目录启动本地服务。
 - 开发启动：项目根目录执行 `python -m http.server 8765 --bind 127.0.0.1`，打开 `http://127.0.0.1:8765/index.html?test=1`。
-- 测试：`python tests/verify_game.py`（静态契约、资源、属性表哈希、JS 语法），必须全部 PASS。
+- 测试：`python tests/verify_game.py`（静态契约、资源、JS 语法和可用的本地属性表），必须全部 PASS。修改数值时使用 `--require-balance-table`。
 - 浏览器回归命令：`python tests/playtest_game.py`（需开发环境 Python Playwright；不属于游戏运行依赖）。截图/报告位于 `output/playwright/`。
 - 浏览器检查：用 Playwright 自带 headless Chromium，不要用本机 Edge/Chrome（会触发 IDM 弹窗）。检查 console、`window.__QJWG_TEST__.snapshot()` 和关键交互。
 - 手机专项：`python tests/playtest_mobile.py`（开发环境 Playwright Chromium/WebKit + Pillow）；检查实际战场像素、触屏/DPR、旋转与全屏暂态尺寸、旧 Canvas 接口以及离屏画布释放。只缩窗口尺寸不够。
-- 属性表实际战斗回归：`python tests/playtest_balance.py`；边界回归：`python tests/playtest_rules.py`；缓存回归：`python tests/playtest_cache.py`；备用启动器：`python tests/verify_launcher.py`；普通困难 AI：`python tests/playtest_ai.py`（包含旧 AI 对照实战）。
+- 属性表实际战斗回归：`python tests/playtest_balance.py`；边界回归：`python tests/playtest_rules.py`；缓存回归：`python tests/playtest_cache.py`；启动器回归：`python tests/playtest_launcher.py`；普通困难 AI：`python tests/playtest_ai.py`（包含旧 AI 对照实战）。
 - 测试探针 `window.__QJWG_TEST__` 与隐藏的 `#qjwgTestProbe` 只在 localhost 且 URL 含 `test` 时启用。
 
 ## 3. 目录结构
@@ -75,4 +75,6 @@
 - 改单位数值前先确认 `单位属性表/` 里最新的文件，并同步 `tests/verify_game.py` 的文件名与 SHA256。
 - 每次修改后必须跑 `python tests/verify_game.py`；修改 UI 后必须在 1920×1080 截图检查，并至少抽查一个小尺寸。
 - 避免继续追加覆盖旧规则的新一套 CSS。
-- 大任务分阶段：每完成一个阶段更新 `TASK_STATE.md` 并 git commit。未经用户明确要求不要推送到远程仓库。
+- `UI` 是唯一主分支。直接在项目根目录修改和提交，不创建新分支或附加工作树。
+- GitHub 只提交游戏源码、运行资源、构建及测试脚本和维护文档。单位属性表、签名文件、个人配置、运行日志和生成目录只保存在本地。
+- 大任务分阶段：每完成一个阶段更新 `TASK_STATE.md` 并 git commit。未经用户明确要求不要推送到远程仓库。获授权推送后，检查 GitHub Pages 部署，并确认 Lovable 入口加载当前游戏，流程见 `LOVABLE_DEPLOY.md`。

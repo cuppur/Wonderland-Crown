@@ -5,16 +5,20 @@ import json
 import subprocess
 from io import BytesIO
 from pathlib import Path
+from urllib.parse import urljoin
 
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--url', default='https://qijing-wangguan.lovable.app')
+parser.add_argument('--game-url', default='https://cuppur.github.io/Wonderland-Crown/index.html')
 parser.add_argument('--proxy', help='Optional HTTP proxy for the development network')
 args = parser.parse_args()
 network = {'proxy': {'server': args.proxy}} if args.proxy else {}
-OUT = Path(__file__).resolve().parents[1] / 'output/playwright/published-mobile'
+GAME_BASE = urljoin(args.game_url, './')
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / 'output/playwright/published-mobile'
 OUT.mkdir(parents=True, exist_ok=True)
 report = {'url': args.url, 'checks': [], 'pageErrors': [], 'consoleErrors': [], 'badResources': [], 'navigationRetries': []}
 
@@ -26,9 +30,9 @@ def open_page(context):
         events = {'pageErrors': [], 'consoleErrors': [], 'badResources': []}
         page.on('pageerror', lambda e, events=events: events['pageErrors'].append(str(e)))
         page.on('console', lambda m, events=events: events['consoleErrors'].append(m.text) if m.type == 'error' else None)
-        page.on('response', lambda r, events=events: events['badResources'].append({'url':r.url,'status':r.status}) if '/game/' in r.url and r.status >= 400 else None)
+        page.on('response', lambda r, events=events: events['badResources'].append({'url':r.url,'status':r.status}) if r.url.startswith(GAME_BASE) and r.status >= 400 else None)
         try:
-            page.goto(args.url + ('&' if '?' in args.url else '?') + 'release=20261011-meadow1', wait_until='domcontentloaded', timeout=60000)
+            page.goto(args.url, wait_until='domcontentloaded', timeout=60000)
             return page, events
         except Exception as error:
             if 'net::ERR_TIMED_OUT' not in str(error) or attempt == 2:
@@ -66,9 +70,8 @@ try:
                 page, events = open_page(context)
                 game = page.frame_locator('iframe[title="奇境王冠"]')
                 game.locator('#startBtn').wait_for(timeout=60000)
-                frame = next(f for f in page.frames if '/game/index.html' in f.url)
-                assert 'v=20261011-meadow1' in frame.url, 'Published iframe uses an old release'
-                frame.wait_for_function("document.readyState==='complete' && typeof CandyField==='object'", timeout=60000)
+                frame = next(f for f in page.frames if f.url == args.game_url)
+                frame.wait_for_function("document.readyState==='complete' && typeof CandyField==='object' && typeof MobileEmoji==='object'", timeout=60000)
                 assert game.locator('.mode-option').count() == 2
                 game.locator(f'[data-mode="{mode}"]').click()
                 game.locator('#startBtn').click()
@@ -76,7 +79,7 @@ try:
                 assert game.locator('#playerHpText').inner_text() == '5000 / 5000'
                 assert game.locator('#enemyHpText').inner_text() == '5000 / 5000'
                 lion_title = game.locator('[data-type="lion"]').get_attribute('title')
-                assert '攻击 30' in lion_title and '回复 15/秒' in lion_title
+                assert '攻击 25' in lion_title and '回复 15/秒' in lion_title
                 clusters = frame.evaluate("()=>CandyField.meadowLayout(CandyField.buildGeometry(innerWidth,innerHeight,'"+mode+"')).length")
                 assert clusters > 38, 'Published meadow did not gain decorations'
                 page.wait_for_timeout(400)
@@ -134,9 +137,13 @@ try:
         request = p.request.new_context(user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36', **network)
         try:
             report['resources'] = []
-            for name in ['index.html','css/style.css','js/candy-field.js','js/ordinary-ai.js','assets/data/resource-manifest.json','assets/images/poison-status-icon-v1.png','assets/audio/BGM.ogg','assets/audio/cannon1.mp3','assets/audio/explosions.mp3']:
-                response = request.get(args.url.rstrip('/')+'/game/'+name, timeout=60000)
-                expected = subprocess.run(['git','show','UI:'+name], check=True, capture_output=True).stdout
+            files = subprocess.check_output(
+                ['git', 'ls-tree', '-r', '--name-only', 'UI', '--', 'index.html', 'css', 'js', 'assets'],
+                cwd=ROOT, encoding='utf-8',
+            ).splitlines()
+            for name in files:
+                response = request.get(urljoin(GAME_BASE, name), timeout=60000)
+                expected = subprocess.run(['git','show','UI:'+name], cwd=ROOT, check=True, capture_output=True).stdout
                 matches = response.status == 200 and hashlib.sha256(response.body()).digest() == hashlib.sha256(expected).digest()
                 report['resources'].append({'path':name,'http':response.status,'matchesUI':matches})
                 assert matches, name+' does not match UI source'

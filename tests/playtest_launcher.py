@@ -6,7 +6,6 @@ from urllib.parse import urlsplit, parse_qs
 from urllib.request import build_opener, ProxyHandler
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
-COMMON=Path(subprocess.check_output(['git','rev-parse','--path-format=absolute','--git-common-dir'],cwd=ROOT,text=True).strip()).parent
 OUT=ROOT/'output/playwright/launcher';OUT.mkdir(parents=True,exist_ok=True)
 report={'checks':[],'errors':[]}
 opener=build_opener(ProxyHandler({}))
@@ -14,19 +13,18 @@ with tempfile.TemporaryDirectory(prefix='qjwg-cmd-capture-') as tmp:
  tmp=Path(tmp);capture=tmp/'opened.json'
  (tmp/'sitecustomize.py').write_text("import os,json,webbrowser\ndef capture(url,*args,**kwargs):\n with open(os.environ['QJWG_LAUNCH_CAPTURE'],'w',encoding='utf-8') as f:json.dump(url,f)\n return True\nwebbrowser.open=capture\n",encoding='utf-8')
  env=os.environ.copy();env['PYTHONPATH']=str(tmp)+os.pathsep+env.get('PYTHONPATH','');env['QJWG_LAUNCH_CAPTURE']=str(capture)
- result=subprocess.run(['cmd','/d','/c',str(COMMON/'一键启动-普通游戏.cmd')],env=env,cwd=tmp,capture_output=True,timeout=30)
+ result=subprocess.run(['cmd','/d','/c',str(ROOT/'一键启动.cmd')],env=env,cwd=tmp,capture_output=True,timeout=30)
  assert result.returncode==0 and capture.is_file(),result.stdout+result.stderr
- url=json.loads(capture.read_text(encoding='utf-8'));parts=urlsplit(url);query=parse_qs(parts.query);assert query['mode']==['ui'] and len(query['launch'][0])==20
+ url=json.loads(capture.read_text(encoding='utf-8'));parts=urlsplit(url);query=parse_qs(parts.query);assert len(query['launch'][0])==20
  origin=f'{parts.scheme}://{parts.netloc}'
  with opener.open(origin+'/launch/api/health') as r:info=json.load(r)
- assert info['gameMode']=='ui' and info['build']==query['launch'][0]
- branch=subprocess.check_output(['git','-C',info['root'],'branch','--show-current'],text=True).strip();assert branch=='UI',info
+ assert Path(info['root'])==ROOT and info['build']==query['launch'][0]
  with opener.open(url) as r:
   html=r.read().decode();assert '毒影蛇' in html
-  assert 'no-store' in r.headers.get('Cache-Control','') and r.headers['X-QJWG-Mode']=='ui'
+  assert 'no-store' in r.headers.get('Cache-Control','') and r.headers['X-QJWG-Build']==info['build']
   assert './css/style.css?launch='+info['build'] in html and './js/ordinary-ai.js?launch='+info['build'] in html
- report.update(url=url,root=info['root'],branch=branch)
- report['checks'].append('真实根目录普通cmd从任意工作目录执行，打开带版本UI地址且指向UI工作区')
+ report.update(url=url,root=info['root'])
+ report['checks'].append('从任意工作目录运行一键启动，打开当前游戏目录的版本化地址')
  # Real HTTP caching, without routing (Playwright routing disables the cache).
  legacy={'active':True}
  class Relay(SimpleHTTPRequestHandler):
@@ -47,7 +45,7 @@ with tempfile.TemporaryDirectory(prefix='qjwg-cmd-capture-') as tmp:
     return super().do_GET()
    with opener.open(origin+self.path) as r:
     body=r.read();self.send_response(r.status)
-    for h in ['Content-Type','Cache-Control','Pragma','X-QJWG-Mode','X-QJWG-Build']:
+    for h in ['Content-Type','Cache-Control','Pragma','X-QJWG-Build']:
      if r.headers.get(h):self.send_header(h,r.headers[h])
     self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
  server=ThreadingHTTPServer(('127.0.0.1',0),Relay);threading.Thread(target=server.serve_forever,daemon=True).start()

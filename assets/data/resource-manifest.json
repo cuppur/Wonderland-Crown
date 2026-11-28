@@ -1,6 +1,6 @@
 {
   "entry": "index.html",
-  "deployment": "Lovable static public site",
+  "deployment": "GitHub Pages static game linked from the Lovable portal",
   "self_contained_entry": false,
   "resources": [
     {
