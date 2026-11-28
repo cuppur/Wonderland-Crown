@@ -1,0 +1,262 @@
+{
+  "units": {
+    "snake": {
+      "name": "毒影蛇",
+      "cost": 10,
+      "hp": 500,
+      "attack": 10,
+      "speed": 80,
+      "range": 40,
+      "interval": 0.2,
+      "cooldown": 5,
+      "regen": 10,
+      "aoe": false,
+      "size": 23,
+      "role": "快速刺客",
+      "special": "中毒2/s×10秒，可独立叠加"
+    },
+    "lion": {
+      "name": "圣鬃狮",
+      "cost": 10,
+      "hp": 700,
+      "attack": 25,
+      "speed": 60,
+      "range": 50,
+      "interval": 0.5,
+      "cooldown": 5,
+      "regen": 20,
+      "aoe": false,
+      "size": 27,
+      "role": "均衡战士",
+      "special": "参与击杀回复100生命"
+    },
+    "elephant": {
+      "name": "磐石象",
+      "cost": 10,
+      "hp": 1000,
+      "attack": 15,
+      "speed": 40,
+      "range": 60,
+      "interval": 0.8,
+      "cooldown": 5,
+      "regen": 30,
+      "aoe": true,
+      "size": 32,
+      "role": "慢速坦克",
+      "special": "每3秒蓄势，下一击造成300%伤害"
+    },
+    "dragon": {
+      "name": "星焰龙",
+      "cost": 10,
+      "hp": 800,
+      "attack": 20,
+      "speed": 50,
+      "range": 80,
+      "interval": 1,
+      "cooldown": 5,
+      "regen": 20,
+      "aoe": true,
+      "size": 29,
+      "role": "远程魔法战士",
+      "special": "群体燃烧20/s×3秒，刷新不叠加"
+    },
+    "deer": {
+      "name": "灵愈鹿",
+      "hp": 600,
+      "attack": 10,
+      "speed": 70,
+      "range": 120,
+      "interval": 1,
+      "regen": 10,
+      "size": 26,
+      "role": "牧师",
+      "special": "同时普攻与治疗，每秒治疗50生命",
+      "cost": 10,
+      "cooldown": 5,
+      "aoe": false
+    },
+    "gorilla": {
+      "name": "狂战猩",
+      "hp": 600,
+      "attack": 30,
+      "speed": 50,
+      "range": 50,
+      "interval": 0.5,
+      "regen": 20,
+      "size": 29,
+      "role": "近战爆发战士",
+      "special": "每损失1%生命，移速与攻速提升1%",
+      "cost": 10,
+      "cooldown": 5,
+      "aoe": false
+    },
+    "ant": {
+      "name": "蚁群",
+      "hp": 100,
+      "attack": 5,
+      "speed": 40,
+      "range": 30,
+      "interval": 0.5,
+      "regen": 10,
+      "size": 13,
+      "role": "群体单位",
+      "special": "一张卡部署五只独立蚂蚁",
+      "cost": 10,
+      "cooldown": 5,
+      "aoe": false
+    },
+    "fox": {
+      "name": "幻影狐",
+      "hp": 500,
+      "attack": 20,
+      "speed": 70,
+      "range": 50,
+      "interval": 0.5,
+      "regen": 15,
+      "size": 25,
+      "role": "后排突袭刺客",
+      "special": "突袭后排，脱战五秒重置分身",
+      "cost": 10,
+      "cooldown": 5,
+      "aoe": false
+    }
+  },
+  "buffs": {
+    "snake": {
+      "hp": 1,
+      "attack": 1,
+      "speed": 2,
+      "attackSpeed": 2,
+      "regen": 1,
+      "poisonDamage": 2,
+      "poisonDuration": 1.5
+    },
+    "lion": {
+      "hp": 2,
+      "attack": 2,
+      "speed": 1,
+      "attackSpeed": 1,
+      "regen": 1,
+      "killHeal": 2
+    },
+    "elephant": {
+      "hp": 2,
+      "attack": 1,
+      "speed": 1,
+      "attackSpeed": 1,
+      "regen": 2,
+      "heavyDamage": 2
+    },
+    "dragon": {
+      "hp": 1.3,
+      "attack": 1.3,
+      "speed": 1.3,
+      "attackSpeed": 1.3,
+      "regen": 1.3,
+      "burnDamage": 1.3,
+      "burnDuration": 1.3
+    },
+    "deer": {
+      "hp": 2,
+      "attack": 1,
+      "speed": 2,
+      "attackSpeed": 1,
+      "regen": 1,
+      "heal": 2
+    },
+    "gorilla": {
+      "hp": 2,
+      "attack": 2,
+      "speed": 1,
+      "attackSpeed": 1,
+      "regen": 1,
+      "rage": 2
+    },
+    "ant": {
+      "hp": 1.6,
+      "attack": 1,
+      "speed": 1.6,
+      "attackSpeed": 1.6,
+      "regen": 1,
+      "count": 10
+    },
+    "fox": {
+      "hp": 1.4,
+      "attack": 1.4,
+      "speed": 1.4,
+      "attackSpeed": 1.4,
+      "regen": 1,
+      "count": 2,
+      "firstHit": 6
+    }
+  },
+  "skills": {
+    "snake": {
+      "damage": 2,
+      "duration": 10
+    },
+    "lion": {
+      "heal": 100
+    },
+    "elephant": {
+      "period": 3,
+      "multiplier": 3
+    },
+    "dragon": {
+      "damage": 20,
+      "duration": 3
+    },
+    "deer": {
+      "heal": 50
+    },
+    "gorilla": {
+      "rage": 1
+    },
+    "ant": {
+      "count": 5
+    },
+    "fox": {
+      "count": 1,
+      "reach": 0.1,
+      "reset": 5,
+      "firstHit": 2
+    }
+  },
+  "potion": {
+    "cost": 5,
+    "cooldown": 20,
+    "scale": 1.3
+  },
+  "burst": {
+    "cost": 20,
+    "cooldown": 20,
+    "damage": 1000,
+    "shots": 10
+  },
+  "guard": {
+    "interval": 2,
+    "windup": 0.28,
+    "damage": 150,
+    "rangeFactor": 0.2
+  },
+  "coins": 15,
+  "income": 1,
+  "wall": 5000,
+  "crown": {
+    "rate": 5,
+    "antWeight": 0.2,
+    "duration": 60,
+    "cooldown": 30,
+    "frost": 0.7,
+    "renew": 5,
+    "command": 1.5,
+    "lightning": 0.2,
+    "effects": [
+      "永冬降临",
+      "生命复苏",
+      "王者号令",
+      "时空裂隙",
+      "雷霆裁决"
+    ]
+  }
+}

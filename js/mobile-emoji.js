@@ -1,11 +1,11 @@
 /* Fixed artwork from the phone's Noto Color Emoji 2.051; see assets/emoji/README.md. */
 (() => {
  'use strict';
- const SYMBOLS='🐍🦁🐘🐉🧪👑💢🔥⚔💥🌸🌼🍒🟡🏠📊🔇🔊⏸▶';
+ const SYMBOLS='🐍🦁🐘🐉🧪👑💢🔥⚔💥🌸🌼🍒🟡🏠📊🔇🔊⏸▶🦌🦍🐜🦊';
  const positions=new Map([...SYMBOLS].map((icon,i)=>[icon,{x:i%5,y:Math.floor(i/5)}]));
  const atlas=new Image();
  const ready=new Promise((resolve,reject)=>{atlas.onload=()=>resolve();atlas.onerror=()=>reject(new Error('手机 Emoji 图集加载失败'));});
- atlas.src=new URL('../assets/emoji/mobile-emoji-atlas.png?v=20261025-phone1',document.currentScript.src).href;
+ atlas.src=new URL('../assets/emoji/mobile-emoji-atlas.png?v=20261128-phone2',document.currentScript.src).href;
  ready.catch(error=>console.error(error.message));
  function span(icon){
   const position=positions.get(icon.replace(/\uFE0F/g,''));if(!position)return document.createTextNode(icon);

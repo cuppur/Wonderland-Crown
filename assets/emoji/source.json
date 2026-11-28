@@ -6,7 +6,7 @@
   "license": "OFL-1.1",
   "atlasSize": [
     1280,
-    1024
+    1280
   ],
   "cellSize": 256,
   "renderFontSize": 192,
@@ -30,7 +30,11 @@
     "🔇",
     "🔊",
     "⏸",
-    "▶"
+    "▶",
+    "🦌",
+    "🦍",
+    "🐜",
+    "🦊"
   ],
-  "atlasSha256": "62450c7b652386c636e9e95e7b593966eb2eff983c7507d6af333f6ab8e4e37a"
+  "atlasSha256": "dce8a236f8e4300d9dc821d7174ba0c9e9e7489e4124831be2efc2c9ca1c1f81"
 }

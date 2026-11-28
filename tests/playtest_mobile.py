@@ -68,7 +68,7 @@ try:
             if name.startswith('android'):
                 options['user_agent'] = ANDROID_UA
             browser = engine.launch(headless=True)
-            for mode in ["cross", "straight"]:
+            for mode in ["cross"]:
                 context = browser.new_context(**options)
                 context.add_init_script(TRACK_CANVASES)
                 if patch:
@@ -117,7 +117,7 @@ try:
             browser.close()
         assert not report["pageErrors"] and not report["consoleErrors"], report
         report["passed"] = True
-        print("ALL MOBILE TESTS PASSED: 10 browser/map scenarios", flush=True)
+        print("ALL MOBILE TESTS PASSED: 5 browser/map scenarios", flush=True)
 finally:
     (OUT / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     server.shutdown(); server.server_close()

@@ -59,7 +59,7 @@ def main():
                 page.goto(f'http://127.0.0.1:{server.server_port}/index.html')
                 page.evaluate("document.fonts.load('192px Phone')")
                 data = page.evaluate('''symbols=>{
-                    const sheet=document.createElement('canvas');sheet.width=1280;sheet.height=1024;
+                    const sheet=document.createElement('canvas');sheet.width=1280;sheet.height=1280;
                     const c=sheet.getContext('2d');c.font='192px Phone';c.textAlign='center';c.textBaseline='middle';
                     [...symbols].forEach((icon,i)=>c.fillText(icon,(i%5)*256+128,Math.floor(i/5)*256+128));
                     return sheet.toDataURL('image/png').split(',')[1];
@@ -71,7 +71,7 @@ def main():
     (out/'mobile-emoji-atlas.png').write_bytes(base64.b64decode(data))
     metadata = dict(source='Android /system/fonts/NotoColorEmoji.ttf', sourceVersion=names[5],copyright=names[0],
                     sourceSha256=source_hash,license='OFL-1.1',
-                    atlasSize=[1280,1024],cellSize=256,renderFontSize=192,symbols=list(symbols),
+                    atlasSize=[1280,1280],cellSize=256,renderFontSize=192,symbols=list(symbols),
                     atlasSha256=hashlib.sha256((out/'mobile-emoji-atlas.png').read_bytes()).hexdigest())
     (out/'source.json').write_bytes((json.dumps(metadata,ensure_ascii=False,indent=2)+'\n').encode('utf-8'))
     print(f'Exported {len(symbols)} phone emoji, {(out/"mobile-emoji-atlas.png").stat().st_size} bytes')

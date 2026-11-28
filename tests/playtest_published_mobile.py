@@ -66,20 +66,20 @@ try:
                 options['user_agent'] = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36'
             browser = engine.launch(headless=True, **network)
             context = browser.new_context(**options)
-            for mode in ['cross', 'straight']:
+            for mode in ['cross']:
                 page, events = open_page(context)
                 game = page.frame_locator('iframe[title="奇境王冠"]')
                 game.locator('#startBtn').wait_for(timeout=60000)
                 frame = next(f for f in page.frames if f.url == args.game_url)
                 frame.wait_for_function("document.readyState==='complete' && typeof CandyField==='object' && typeof MobileEmoji==='object'", timeout=60000)
-                assert game.locator('.mode-option').count() == 2
+                assert game.locator('.mode-option').count() == 1
                 game.locator(f'[data-mode="{mode}"]').click()
                 game.locator('#startBtn').click()
                 game.locator('#menuOverlay').wait_for(state='hidden')
                 assert game.locator('#playerHpText').inner_text() == '5000 / 5000'
                 assert game.locator('#enemyHpText').inner_text() == '5000 / 5000'
                 lion_title = game.locator('[data-type="lion"]').get_attribute('title')
-                assert '攻击 25' in lion_title and '回复 15/秒' in lion_title
+                assert '攻击 25' in lion_title and '回复 20/秒' in lion_title
                 clusters = frame.evaluate("()=>CandyField.meadowLayout(CandyField.buildGeometry(innerWidth,innerHeight,'"+mode+"')).length")
                 assert clusters > 38, 'Published meadow did not gain decorations'
                 page.wait_for_timeout(400)

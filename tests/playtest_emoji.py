@@ -45,7 +45,7 @@ try:
                 page.on('response',lambda r:errors.append(f'HTTP {r.status} {r.url}') if r.status>=400 else None)
                 page.route('**/index.html?test=1',lambda r:r.fulfill(status=200,content_type='text/html',body=html))
                 page.add_init_script('window.requestAnimationFrame=()=>1;')
-                for mode in ['cross','straight']:
+                for mode in ['cross']:
                     page.goto(url)
                     page.wait_for_function('window.MobileEmoji && MobileEmoji.isReady()')
                     result = page.evaluate('''({mode,symbols})=>{
@@ -69,9 +69,9 @@ try:
                     }''',{'mode':mode,'symbols':META['symbols']})
                     assert result['nativeEmoji']==0 and result['spriteDraws']>=10,result
                     assert len(result['directions'])==8 and all(result['directions']),result['directions']
-                    assert len(result['cards'])==4 and all('mobile-emoji-atlas.png' in c['bg'] for c in result['cards'])
+                    assert len(result['cards'])==8 and all('mobile-emoji-atlas.png' in c['bg'] for c in result['cards'])
                     assert result['coinFits'],(result['coinBounds'],result['coinFont'])
-                    assert all(g['ink']>1000 and g['color']>100 for g in result['glyphs']),result['glyphs']
+                    assert all(g['ink']>1000 and (g['color']>100 or g['icon'] in ('🦍','🐜')) for g in result['glyphs']),result['glyphs']
                     if baseline is None:
                         baseline=result['glyphs']
                     for glyph,reference in zip(result['glyphs'],baseline):
@@ -88,7 +88,7 @@ try:
                     assert page.locator('#pauseBtn .emoji-icon').inner_text()=='▶'
                     result.update(engine=engine,mobile=mobile,mode=mode)
                     results.append(result)
-                    print(f'[PASS] {engine}/{"phone" if mobile else "desktop"}/{mode}: 20 fixed glyphs, DOM/Canvas, both facing directions, dynamic icons',flush=True)
+                    print(f'[PASS] {engine}/{"phone" if mobile else "desktop"}/{mode}: 24 fixed glyphs, DOM/Canvas, both facing directions, dynamic icons',flush=True)
                 context.close()
             if engine=='chromium':
                 context=browser.new_context(viewport={'width':844,'height':390})
@@ -96,7 +96,7 @@ try:
                 page=context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
                 page.goto((ROOT/'index.html').as_uri())
                 page.wait_for_function('MobileEmoji.isReady()')
-                assert page.locator('.card-art .emoji-icon').count()==4
+                assert page.locator('.card-art .emoji-icon').count()==8
                 page.locator('#startBtn').click()
                 page.locator('.card[data-type="snake"]').click()
                 page.mouse.click(420,175)

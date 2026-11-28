@@ -1,7 +1,7 @@
 /* Ordinary-mode commander. Reads public battle state; buys only legal cards/skills. */
 (() => {
 'use strict';
-const TYPES=['snake','lion','elephant','dragon'],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 class OrdinaryCommander {
  constructor(side,rules){this.side=side;this.rules=rules;this.nextThink=0;this.lastDeploy=-Infinity;this.wave=null;this.phase='opening';}
  progress(u){return this.side==='player'?u.t:1-u.t;}
@@ -11,9 +11,10 @@ class OrdinaryCommander {
  }
  dps(u,horizon=5){
   let d=u.attack/u.interval;
-  if(u.type==='snake')d+=2*(u.buff?.poisonDamage||1)/u.interval*Math.min(horizon,10*(u.buff?.poisonDuration||1))*.5;
-  if(u.type==='dragon')d+=20*(u.buff?.burnDamage||1);
-  if(u.type==='elephant')d+=u.attack*(3*(u.buff?.heavyDamage||1)-1)/3;
+  const skill=this.rules.skills?.[u.type];
+  if(u.type==='snake')d+=(skill?.damage??2)*(u.buff?.poisonDamage||1)/u.interval*Math.min(horizon,(skill?.duration??10)*(u.buff?.poisonDuration||1))*.5;
+  if(u.type==='dragon')d+=(skill?.damage??20)*(u.buff?.burnDamage||1);
+  if(u.type==='elephant')d+=u.attack*((skill?.multiplier??3)*(u.buff?.heavyDamage||1)-1)/(skill?.period??3);
   return d;
  }
  power(u){
@@ -50,7 +51,7 @@ class OrdinaryCommander {
  }
  choose(game,lane,{buff=false,rush=false,tank=false}={}){
   const cool=game.cool[this.side],armed=game.potionArmed[this.side];let best=null;
-  for(const type of TYPES){
+  for(const type of Object.keys(this.rules.units)){
    if(cool[type]>0||(armed&&armed!==type))continue;
    const enhanced=armed===type||buff,cost=this.rules.units[type].cost+(buff&&!armed?this.rules.potion.cost:0);
    if(game.coins[this.side]+1e-9<cost)continue;

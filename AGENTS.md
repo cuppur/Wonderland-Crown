@@ -4,7 +4,7 @@
 
 ## 1. 项目简介
 
-- 单机、三路、固定四卡的即时对抗小游戏，玩法参考轻量化《皇室战争》：消耗持续增长的金币部署蛇、狮、象、龙，单位沿三路自动前进交战，摧毁对方城门或倒计时结束比较城门生命。
+- 单机、三路、固定八卡的即时对抗小游戏，玩法参考轻量化《皇室战争》：消耗持续增长的金币部署八种动物，单位沿三路自动前进交战，摧毁对方城门或倒计时结束比较城门生命。
 - 技术栈：原生 HTML/CSS/JavaScript、Canvas 2D、HTMLAudioElement、Web Audio API；无框架、无包管理器、无构建步骤，源码即运行产物。
 - 主要平台：Windows 桌面现代浏览器（重点 1920×1080），兼顾手机横屏。
 
@@ -40,8 +40,8 @@
 
 ## 4. index.html 模块位置
 
-- 常量与数值：`UNIT_DATA`、`BUFFS`、`POTION`、`BURST`、`GUARD_CANNON`、`FX_TIMING`、`FIELD`、`CASTLE_GEOMETRY`（数值只在 index.html 内维护）。
-- 地图与路径：`Path` 类、`Game.buildPaths()`、`CandyField.buildGeometry()`；两种模式“三路战线”和“交汇战线”。
+- 常量与数值：`UNIT_DATA`、`BUFFS`、`POTION`、`BURST`、`GUARD_CANNON`、`FX_TIMING`、`FIELD`、`CASTLE_GEOMETRY`（游戏数值在 assets/data/game-rules.json 维护，修改后运行 python tools/sync_offline_rules.py）。
+- 地图与路径：`Path` 类、`Game.buildPaths()`、`CandyField.buildGeometry()`；当前开放“交汇战线”，“三路战线”暂停开发并隐藏。
 - 普通 AI：`OrdinaryCommander`（js/ordinary-ai.js），策略与验证见 ORDINARY_AI.md。
 - 战斗：`Game` 类（部署、单位更新、攻击、城墙、炮台、AI、渲染）。
 - 卡牌与拖拽：`.card` DOM、`queueDrag()`、`beginDrag()`、`finishDrag()`。

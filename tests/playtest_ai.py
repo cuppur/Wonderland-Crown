@@ -46,7 +46,7 @@ try:
   assert cases['early']==0 and len(cases['spacing'])==1 and cases['spacing'][0]>=3,cases
   passed('严格保持三秒前禁出兵和相邻部署至少两秒')
   matches=page.evaluate("""async()=>{const g=__ai.game,R=__ai.rules,random=Math.random,out=[],realUpdate=g.updateAI,realHUD=g.updateHUD,realEnd=g.end;g.updateHUD=()=>{};g.end=function(){this.state='ended'};
-   try{for(const mode of ['cross','straight'])for(const newSide of ['enemy','player'])for(const seed of [7,29,101,503,11,47,137,997,3,19,61,211,401,809,1601,2027]){
+   try{for(const mode of ['cross'])for(const newSide of ['enemy','player'])for(const seed of [7,29,101,503,11,47,137,997,3,19,61,211,401,809,1601,2027]){
     let rng=seed;Math.random=()=>{rng=(Math.imul(rng,1664525)+1013904223)|0;return (rng>>>0)/4294967296};g.mode=mode;g.duration=300;g.start();const commander=new OrdinaryCommander(newSide,R),oldSide=newSide==='enemy'?'player':'enemy',flip=oldSide==='player';
     const legacy={aiClock:1.2,aiLastDeployAt:-Infinity,get units(){return g.units.map(u=>({...u,side:flip?(u.side==='player'?'enemy':'player'):u.side,t:flip?1-u.t:u.t}))},get elapsed(){return g.elapsed},get coins(){return {enemy:g.coins[oldSide]}},get cool(){return {enemy:g.cool[oldSide]}},get tacticCool(){return {enemy:g.tacticCool[oldSide]}},get potionArmed(){return {enemy:g.potionArmed[oldSide]}},deploy(s,t,l){return g.deploy(oldSide,t,l)},armPotion(s,t){return g.armPotion(oldSide,t)},useBurst(s,l){return g.useBurst(oldSide,l)}};
     g.updateAI=dt=>{commander.update(g);LegacyOrdinaryAI.call(legacy,dt)};
@@ -61,7 +61,7 @@ try:
   report['matches']=matches;wins=sum(m['result']=='win' for m in matches);losses=sum(m['result']=='loss' for m in matches)
   print(json.dumps({'wins':wins,'losses':losses,'draws':len(matches)-wins-losses},ensure_ascii=False),flush=True)
   assert wins>losses, 'New strategy must outperform the old AI in the fixed mirrored sample'
-  passed(f'双地图、双方位置、十六随机种子对照实战：新 AI {wins} 胜 / {losses} 负 / {len(matches)-wins-losses} 平')
+  passed(f'交汇战线、双方位置、十六随机种子对照实战：新 AI {wins} 胜 / {losses} 负 / {len(matches)-wins-losses} 平')
   passed('全部对照对局金币收支一致，没有额外收入、越过冷却或抢跑部署')
   assert not errors,errors;browser.close()
 finally:

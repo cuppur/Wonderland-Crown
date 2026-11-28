@@ -30,13 +30,13 @@ with sync_playwright() as p:
     game.locator('#startBtn').wait_for(timeout=45000)
     frame = next(f for f in page.frames if f.url == args.game_url)
     frame.wait_for_function("document.readyState === 'complete' && typeof MobileEmoji === 'object'", timeout=60000)
-    assert game.locator('.mode-option').count() == 2
+    assert game.locator('.mode-option').count() == 1
     page.screenshot(path=str(OUT / 'home-desktop.png'))
     game.locator('#startBtn').click()
     game.locator('#menuOverlay').wait_for(state='hidden')
     page.wait_for_timeout(2000)
     assert game.locator('#timer').inner_text() not in ('', '5:00')
-    assert game.locator('.card').count() == 4
+    assert game.locator('.card').count() == 8
     game.locator('[data-type="snake"]').click()
     point = frame.evaluate("() => { const f=CandyField.buildGeometry(innerWidth,innerHeight,'cross'),p=f.paths[1].at(.75); return CandyField.project(f,p.x,p.y); }")
     page.mouse.click(point['x'], point['y'])

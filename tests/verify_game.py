@@ -14,9 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 HTML = ROOT / "index.html"
 STYLE = ROOT / "css" / "style.css"
 TABLE_DIR = ROOT / "单位属性表"
-EXPECTED_TABLE = "20261010.xlsx"
+EXPECTED_TABLE = "20261128.xlsx"
 EXPECTED_TABLE_SHA256 = {
-    "EB69ACA1D6C4A185D1634150104BD79E2A24C7B88690D6A9D7D0E9BCA4B10C6D",
+    "B096B6142250A0E46420549715F8292310A58A9E69842695B7D7DF70724BBCDD",
 }
 
 
@@ -58,6 +58,13 @@ if args.require_balance_table:
 html_source = HTML.read_text(encoding="utf-8")
 source = html_source + "\n" + STYLE.read_text(encoding="utf-8") + "\n" + (ROOT / "js/candy-field.js").read_text(encoding="utf-8") + "\n" + (ROOT / "js/ordinary-ai.js").read_text(encoding="utf-8")
 
+import json
+rules = json.loads((ROOT / "assets/data/game-rules.json").read_text(encoding="utf-8"))
+offline = (ROOT / "js/offline-rules.js").read_text(encoding="utf-8").split("window.offlineGameRules = ")[1]
+assert rules == json.loads(offline.strip().removesuffix(";")), "Run python tools/sync_offline_rules.py"
+assert len(rules["units"]) == 8 and rules["units"].keys() == rules["buffs"].keys()
+assert 'data-mode="straight"' not in html_source and 'data-mode="cross"' in html_source
+assert [d["regen"] for d in rules["units"].values()] == [10,20,30,20,10,20,10,15]
 required = {
     "程序背景缓存": "this.staticBg=CandyField.background(this.field,renderDpr())",
     "轻度透视": ".8+.2*(y-F.ys[0])/(F.ys[2]-F.ys[0])",
@@ -74,18 +81,10 @@ required = {
     "游戏标题": "<title>奇境王冠</title>",
     "外部样式入口": '<link rel="stylesheet" href="./css/style.css" />',
     '固定手机 Emoji 绘制': 'MobileEmoji.draw(ctx,UNIT_ICONS[u.type],0,0)',
-    '固定手机 Emoji 图集': '../assets/emoji/mobile-emoji-atlas.png?v=20261025-phone1',
-    "蛇最新属性": "snake:{name:'毒影蛇',cost:10,hp:500,attack:10,speed:80,range:40,interval:.2,cooldown:5,regen:10",
-    "狮最新属性": "lion:{name:'圣鬃狮',cost:10,hp:700,attack:25,speed:60,range:50,interval:.5,cooldown:5,regen:15",
-    "象最新属性": "elephant:{name:'磐石象',cost:10,hp:1000,attack:15,speed:40,range:60,interval:.8,cooldown:5,regen:20",
-    "龙最新属性": "dragon:{name:'星焰龙',cost:10,hp:800,attack:20,speed:50,range:80,interval:1,cooldown:5,regen:15",
-    "蛇药水倍率": "snake:{hp:1,attack:1,speed:2,attackSpeed:2,regen:1,poisonDamage:2,poisonDuration:1.5}",
-    "狮药水倍率": "lion:{hp:2,attack:2,speed:1,attackSpeed:1,regen:1,killHeal:2}",
+    '固定手机 Emoji 图集': '../assets/emoji/mobile-emoji-atlas.png?v=20261128-phone2',
     "报告移除建议费用": "<th>每金币价值</th></tr>",
-    "象药水倍率": "elephant:{hp:2,attack:1,speed:1,attackSpeed:1,regen:2,heavyDamage:2}",
-    "龙药水倍率": "dragon:{hp:1.3,attack:1.3,speed:1.3,attackSpeed:1.3,regen:1.3,burnDamage:1.3,burnDuration:1.3}",
-    "蛇中毒": "const pd=2*(u.buffed?(u.buff.poisonDamage||1):1),dur=10*(u.buffed?(u.buff.poisonDuration||1):1)",
-    "狮击杀回血": "const h=100*(lion.buffed?(lion.buff.killHeal||1):1)",
+    "蛇中毒": "const pd=rules.skills.snake.damage*(u.buffed?(u.buff.poisonDamage||1):1),dur=rules.skills.snake.duration*(u.buffed?(u.buff.poisonDuration||1):1)",
+    "狮击杀回血": "const h=rules.skills.lion.heal*(lion.buffed?(lion.buff.killHeal||1):1)",
     "狮击杀回血特效事件": "this.fx.push({kind:'lionHeal',x:lion.x,y:lion.y,t:.75,max:.75})",
     "狮击杀回血特效绘制": "else if(f.kind==='lionHeal')",
     "AI药水预留出兵费用": "coins>=this.rules.potion.cost+10",
@@ -99,21 +98,20 @@ required = {
     "无限制仍记录经过时间": "this.elapsed+=dt",
     "单位对拼剑击事件": "kind:'clash'",
     "单位对拼剑击动效": "else if(f.kind==='clash')",
-    "象三秒重击": "if(u.type==='elephant'&&u.charge>=3)u.heavyReady=true",
-    "象三倍伤害": "mult=3*(u.buffed?(u.buff.heavyDamage||1):1)",
-    "龙燃烧": "v.burnDps=20*(u.buffed?(u.buff.burnDamage||1):1);v.burn=3*(u.buffed?(u.buff.burnDuration||1):1)",
-    "药水属性": "const POTION={cost:5,cooldown:20,scale:1.3};",
-    "爆裂炮属性": "const BURST={cost:20,cooldown:20,damage:1000,shots:10};",
-    "守门炮属性": "const GUARD_CANNON={interval:2,windup:.28,damage:150,rangeFactor:.2};",
+    "象三秒重击": "if(u.type==='elephant'&&u.charge>=rules.skills.elephant.period)u.heavyReady=true",
+    "象三倍伤害": "mult=rules.skills.elephant.multiplier*(u.buffed?(u.buff.heavyDamage||1):1)",
+    "龙燃烧": "v.burnDps=rules.skills.dragon.damage*(u.buffed?(u.buff.burnDamage||1):1);v.burn=rules.skills.dragon.duration*(u.buffed?(u.buff.burnDuration||1):1)",
+    "药水属性": "const POTION=rules.potion;",
+    "爆裂炮属性": "const BURST=rules.burst;",
+    "守门炮属性": "const GUARD_CANNON=rules.guard;",
     "炮台最短角度差": "const shortestAngleDelta=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));",
     "炮台回中不绕远路": "t.angle+=shortestAngleDelta(t.angle,rest)*clamp(dt*2.4,0,1)",
-    "三路战线标题": "<b>三路战线</b><span>三条平行路线，战线清晰</span>",
-    "交汇战线精简说明": "<b>交汇战线</b><span>三条道路汇入平滑路面</span>",
+    "交汇战线精简说明": "<b>交汇战线</b><span>越过中线积攒能量，争夺中央王冠</span>",
     '模式标题居中': '.mode-option b{display:block;text-align:center',
     '计时器固定手机樱桃': '#centerHud::before{content:"";--emoji-x:2;--emoji-y:2;',
-    "城门血量": "kind:'tower',side,hp:5000,maxHp:5000",
-    "金币增长": "this.coins.player+=1*dt;this.coins.enemy+=1*dt;",
-    "初始金币": "this.coins={player:15,enemy:15}",
+    "城门血量": "kind:'tower',side,hp:rules.wall,maxHp:rules.wall",
+    "金币增长": "this.coins.player+=rules.income*dt;this.coins.enemy+=rules.income*dt;",
+    "初始金币": "this.coins={player:rules.coins,enemy:rules.coins}",
     '正式道路范围': 'roadStart:f.rs,roadEnd:f.re',
     '按单位尺寸计算出生距离': 'const distance=(UNIT_DATA[type].size*UNIT_BASE_VISUAL_SCALE+CASTLE_GEOMETRY.spawnGap)*this.unitScale()',
     "双方镜像出生参数": "return side==='player'?distance/path.length:1-distance/path.length;",
@@ -272,8 +270,8 @@ for resource in manifest["resources"]:
     if not (ROOT / resource["publicPath"]).is_file():
         fail(f"manifest 引用不存在的文件：{resource['publicPath']}")
 
-print("[PASS] 四单位、药水、城门、金币、爆裂炮和守门炮静态配置已同步")
-print("[PASS] 一体托盘、原版卡牌、双地图与收纳系统菜单契约存在")
+print("[PASS] 八单位、药水、城门、金币、爆裂炮和守门炮静态配置已同步")
+print("[PASS] 一体托盘、八卡、交汇地图与收纳系统菜单契约存在")
 print("[PASS] BGM、单发炮、连发炮资源存在，音画限时逻辑存在")
 print("[PASS] 中毒图标 PNG 有效，背景/宫殿/糖果炮使用缓存程序绘制")
 print("[PASS] 点击与拖拽均允许在整条道路任意位置部署")

@@ -24,6 +24,7 @@ try:
         page.add_init_script('window.requestAnimationFrame=()=>1;')
         page.route('**/index.html?test=1', lambda r:r.fulfill(status=200,content_type='text/html',body=html))
         page.goto(url)
+        page.wait_for_function("!!window.__balance")
         result = page.evaluate("""()=>{
           const {game:g,units,buffs,potion}=__balance;g.start();
           const towers=Object.values(g.towers).map(t=>[t.hp,t.maxHp]);
@@ -49,17 +50,56 @@ try:
           g.start();return {rangeHits,towers,normalHit,regen,enhancedHit,enhanced,poisons,aiRanges,restartHp:g.towers.player.hp,report:document.querySelector('#reportBody').textContent};
         }""")
         assert result['towers'] == [[5000,5000],[5000,5000]] and result['restartHp']==5000
-        assert (result['normalHit'],result['enhancedHit'],result['regen']) == (25,50,15)
+        assert (result['normalHit'],result['enhancedHit'],result['regen']) == (25,50,20)
         for t, r in {'snake':40,'lion':50,'elephant':60,'dragon':80}.items():
             u=result['enhanced'][t]
             assert abs(u['range']-r*1.3)<1e-8 and abs(u['scale']-.7*1.3)<1e-8
             assert not u['duplicate'] and u['first']==u['range'] and result['aiRanges'][t]==u['range']
         assert all(r['inside']==r['attacked'] for r in result['rangeHits']), result['rangeHits']
         assert result['poisons'] == [{'dps':2,'duration':10},{'dps':4,'duration':15}]
-        assert '50.0' in result['report'] and '25.0' in result['report'] and '15.60' in result['report']
+        assert '50.0' in result['report'] and '30.0' in result['report'] and '灵愈鹿' in result['report']
+        page.evaluate("""() => {
+          const {game:g}=window.__balance;
+          const check=(value,label)=>{if(!value)throw Error(label)};
+          const unit=(side,type,t)=>g.createUnit(side,type,1,t);
+          g.start();g.deploy('player','ant',1);
+          check(g.units.length===5 && g.coins.player===5,'ant deployment');
+          g.start();g.coins.player=30;g.armPotion('player','ant');g.deploy('player','ant',1);
+          check(g.units.length===10 && g.units.every(u=>u.buffed),'enhanced swarm');
+          g.start();const deer=unit('player','deer',.5), ally=unit('player','lion',.5), enemy=unit('enemy','lion',.51);
+          ally.hp=100;enemy.attackClock=10;deer.attackClock=0;ally.attackClock=10;g.units=[deer,ally,enemy];g.updateUnits(0);
+          check(ally.hp===150 && enemy.hp===690,'parallel healing and attack');
+          g.start();const fox=unit('player','fox',.5), target=unit('enemy','lion',.51);
+          g.units=[fox,target];g.updateUnits(0);check(g.units.length===3 && g.units[2].foxRest===5,'clone inherits lockout');
+          g.units=[fox,g.units[2]];g.updateUnits(5);check(g.units.every(u=>u.foxRest===0),'independent disengagement');
+          g.start();g.units=[unit('player','lion',.6),unit('enemy','lion',.4)];g.crown.update(g,1);
+          check(g.crown.progress===0,'equal pressure');g.units.push(unit('player','ant',.6));g.crown.update(g,1);
+          check(Math.abs(g.crown.progress-1)<1e-8,'ant pressure');
+          const random=Math.random;
+          try {for(let effect=0;effect<5;effect++){
+            g.start();g.units=[unit('player','lion',.6)];Math.random=()=>(effect+.5)/5;
+            g.crown.progress=99;g.crown.update(g,1);
+            check(g.crown.owner==='player' && g.crown.progress===0,'shared award');
+            if(effect===4)check(g.towers.enemy.hp===4000 && g.crown.cooldown===30,'single lightning');
+            else {check(g.crown.remaining===60,'effect duration');g.crown.update(g,60);check(g.crown.cooldown===30,'rest');}
+            g.crown.update(g,30);g.crown.update(g,1);check(g.crown.progress===5,'contest resumes');
+          }} finally {Math.random=random}
+        }""")
+        page.evaluate("""()=>{const g=__balance.game;g.start();g.units=[g.createUnit('enemy','deer',0,.34)];g.crown.update(g,8);g.elapsed=8;g.updateHUD();g.render()}""")
+        assert page.locator('#modeLabel').inner_text() == '蓝 30% · 红 70%'
+        for width,height in [(1920,1080),(844,390)]:
+            page.set_viewport_size({'width':width,'height':height})
+            page.wait_for_timeout(200)
+            page.evaluate("__balance.game.render()")
+            page.screenshot(path=str(OUT / f'crown-red70-{width}.png'))
+        page.evaluate("""()=>{const g=__balance.game;const random=Math.random;
+          try {Math.random=()=>.5;g.crown.update(g,12);g.elapsed=20;g.updateHUD();g.render()}
+          finally{Math.random=random}}""")
+        assert page.locator('#modeLabel').inner_text() == '敌方 · 王者号令 60s'
+        page.screenshot(path=str(OUT / 'crown-red-wins-844.png'))
         assert not report['errors'], report['errors']
         report.update(passed=True, measurements=result)
-        report['checks']=['5000城墙开局与重开','狮子25/50直伤及15每秒回血','四种强化射程与体型+30%且不重复放大','强化毒15秒独立叠加','AI射程估计和数值报告同步','四单位普通与强化射程内外实际攻击边界']
+        report['checks']=['5000城墙开局与重开','狮子25/50直伤及20每秒回血','四种强化射程与体型+30%且不重复放大','强化毒15秒独立叠加','AI射程估计和数值报告同步','八单位攻击边界、鹿并行治疗、蚁群与分身、王冠争夺与冷却']
         for label in report['checks']: print('[PASS] '+label, flush=True)
         browser.close()
 finally:

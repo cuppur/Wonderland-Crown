@@ -84,11 +84,11 @@ with sync_playwright() as pw:
     try:
         page.goto(URL)
         assert page.locator("#menuOverlay").is_visible()
-        assert page.locator(".map-thumb").count() == 2
+        assert page.locator(".map-thumb").count() == 1
         thumbs = page.locator(".map-thumb").evaluate_all("cs=>cs.map(c=>c.toDataURL())")
-        assert thumbs[0] != thumbs[1]
+        assert thumbs[0].startswith("data:image/png")
         page.screenshot(path=str(OUT / "game-home-desktop.png"))
-        passed("首页、两张不同地图缩略图与版本位置")
+        passed("首页、交汇地图缩略图与版本位置")
 
         fresh()
         s = snapshot()
@@ -119,7 +119,7 @@ with sync_playwright() as pw:
         p = point(1)
         page.mouse.click(p["x"], p["y"])
         u = next(u for u in snapshot()["units"] if u["side"] == "player" and u["type"] == "elephant")
-        assert u["buffed"] and u["maxHp"] == 2000 and u["regen"] == 40
+        assert u["buffed"] and u["maxHp"] == 2000 and u["regen"] == 60
         assert snapshot()["potionArmed"]["player"] is None
         passed("药水拖卡只强化下一只单位，原属性倍率保留")
 
@@ -175,7 +175,7 @@ with sync_playwright() as pw:
         menu_item("#pauseBtn")
         menu_item("#reportBtn")
         assert snapshot()["state"] == "paused" and page.locator("#reportOverlay").is_visible()
-        assert page.locator("#reportBody tr").count() == 4
+        assert page.locator("#reportBody tr").count() == 8
         page.screenshot(path=str(OUT / "game-report-phone.png"))
         page.locator("#closeReportBtn").click()
         assert snapshot()["state"] == "playing"
@@ -220,7 +220,7 @@ with sync_playwright() as pw:
             page.on("pageerror",lambda e:errors.append(str(e)))
             page.on("console",lambda m:errors.append(m.text) if m.type == "error" else None)
             page.on("response",lambda r:errors.append(f"HTTP {r.status} {r.url}") if r.status>=400 else None)
-            for mode in ("cross","straight"):
+            for mode in ("cross",):
                 fresh(mode)
                 for type_,lane in [("snake",0),("lion",1),("elephant",2),("dragon",1)]:
                     if snapshot()["coins"]["player"] < 10:
@@ -242,7 +242,7 @@ with sync_playwright() as pw:
                 assert all(r["x"]>=0 and r["y"]>=0 and r["x"]+r["w"]<=w+1 and r["y"]+r["h"]<=h+1 for r in layout)
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 assert snapshot()["geometry"]["viewport"] == {"w":w,"h":h}
-                assert page.locator(".card").count() == 4
+                assert page.locator(".card").count() == 8
                 menu_item("#pauseBtn")
                 page.wait_for_timeout(2400)
                 page.screenshot(path=str(OUT/f"game-{mode}-{label}.png"))
@@ -254,7 +254,7 @@ with sync_playwright() as pw:
                     scroll.evaluate("e=>e.scrollLeft=e.scrollWidth")
                     assert scroll.evaluate("e=>e.scrollLeft > 0")
                     page.locator("#closeReportBtn").click()
-            passed(f"{w}×{h} 双地图截图与控件边界/全屏比例")
+            passed(f"{w}×{h} 交汇地图截图与控件边界/全屏比例")
 
         browser.close()
         browser=pw.chromium.launch(headless=True)

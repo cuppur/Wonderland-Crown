@@ -9,7 +9,7 @@
 <title>奇境王冠</title>
 <!-- UI decision: pastel fairy-tale HUD with cards/coins below, tactics at lower left, and all controls outside the road-safe battle zone. -->
 <link rel="stylesheet" href="./css/style.css" />
-<link rel="preload" as="image" href="./assets/emoji/mobile-emoji-atlas.png?v=20261025-phone1" />
+<link rel="preload" as="image" href="./assets/emoji/mobile-emoji-atlas.png?v=20261128-phone2" />
 </head>
 <body>
 <div id="app">
@@ -49,18 +49,21 @@
       <button class="card" data-type="lion"><div class="card-art">🦁</div><div class="cost">10</div><div class="card-name">圣鬃狮</div><div class="card-role">均衡战士</div><div class="cool-mask"></div><div class="cool-label"></div></button>
       <button class="card" data-type="elephant"><div class="card-art">🐘</div><div class="cost">10</div><div class="card-name">磐石象</div><div class="card-role">慢速坦克</div><div class="cool-mask"></div><div class="cool-label"></div></button>
       <button class="card" data-type="dragon"><div class="card-art">🐉</div><div class="cost">15</div><div class="card-name">星焰龙</div><div class="card-role">远程魔法战士</div><div class="cool-mask"></div><div class="cool-label"></div></button>
+      <button class="card" data-type="deer"><div class="card-art">🦌</div><div class="cost">15</div><div class="card-name">灵愈鹿</div><div class="card-role">牧师</div><div class="cool-mask"></div><div class="cool-label"></div></button>
+      <button class="card" data-type="gorilla"><div class="card-art">🦍</div><div class="cost">15</div><div class="card-name">狂战猩</div><div class="card-role">近战爆发战士</div><div class="cool-mask"></div><div class="cool-label"></div></button>
+      <button class="card" data-type="ant"><div class="card-art">🐜</div><div class="cost">15</div><div class="card-name">蚁群</div><div class="card-role">群体单位</div><div class="cool-mask"></div><div class="cool-label"></div></button>
+      <button class="card" data-type="fox"><div class="card-art">🦊</div><div class="cost">15</div><div class="card-name">幻影狐</div><div class="card-role">后排突袭刺客</div><div class="cool-mask"></div><div class="cool-label"></div></button>
     </div>
     <div id="menuOverlay" class="overlay">
       <div class="menu-panel glass">
         <div class="logo">奇境王冠</div>
         <div class="mode-grid">
-          <div class="mode-option" data-mode="straight" role="button" tabindex="0" aria-pressed="false"><canvas class="map-thumb" width="320" height="180" aria-hidden="true"></canvas><b>三路战线</b><span>三条平行路线，战线清晰</span></div>
-          <div class="mode-option active" data-mode="cross" role="button" tabindex="0" aria-pressed="true"><canvas class="map-thumb" width="320" height="180" aria-hidden="true"></canvas><b>交汇战线</b><span>三条道路汇入平滑路面</span></div>
+          <div class="mode-option active" data-mode="cross" role="button" tabindex="0" aria-pressed="true"><canvas class="map-thumb" width="320" height="180" aria-hidden="true"></canvas><b>交汇战线</b><span>越过中线积攒能量，争夺中央王冠</span></div>
         </div>
         <div class="menu-row"><label>单局时长</label><select id="durationSelect"><option value="180">3 分钟</option><option value="240">4 分钟</option><option value="300" selected>5 分钟</option><option value="unlimited">无限制</option></select></div>
-        <div class="menu-row"><button id="startBtn" class="primary">进入战场</button><button id="menuReportBtn" class="secondary">查看单位成本价值</button></div>
-        <div class="tips">操作：按住卡牌拖到任意道路位置部署，也保留“点击卡牌→点击道路”。魔力药水要拖到一张卡牌上，强化该卡牌下一次部署的单位；爆裂炮阵可点击或拖到目标道路。<br>城门加农炮会自动锁定最靠近城门的敌军，炮口转向、蓄力和炮弹飞行均可见。</div>
-        <div class="menu-version">界面版本 · 糖果蛋糕城 / UI</div>
+        <div class="menu-row"><button id="startBtn" disabled class="primary">进入战场</button><button id="menuReportBtn" class="secondary">查看单位成本价值</button></div>
+        <div class="tips">操作：按住卡牌拖到任意道路位置部署，也保留“点击卡牌→点击道路”。魔力药水要拖到一张卡牌上，强化该卡牌下一次部署的单位；爆裂炮阵可点击或拖到目标道路。<br>越过中线可为己方染亮王冠。双方贡献相抵，冠线全蓝或全红时，获胜方随机获得一种王冠效果。</div>
+        <div class="menu-version">2026.11.28 · 王冠争夺</div>
       </div>
     </div>
 
@@ -95,12 +98,15 @@
   </div>
   <div id="mobileGate" aria-live="polite"><div class="mobile-gate-card"><strong>请旋转手机至横屏体验</strong><p>横屏后可完整显示三路战场和触控卡牌。</p><button id="mobileEnterBtn" type="button">进入横屏模式</button></div></div>
 </div>
+<script src="./js/crown.js"></script>
+<script src="./js/offline-rules.js"></script>
 <script src="./js/candy-field.js?v=20261011-meadow1"></script>
-<script src="./js/ordinary-ai.js?v=20261011-meadow1"></script>
-<script src="./js/mobile-emoji.js?v=20261025-phone1"></script>
+<script src="./js/ordinary-ai.js?v=20261128"></script>
+<script src="./js/mobile-emoji.js?v=20261128-phone2"></script>
 <script>
-(() => {
+(async () => {
 'use strict';
+const rules = location.protocol === 'file:' ? window.offlineGameRules : await fetch('./assets/data/game-rules.json').then(r => {if (!r.ok) throw Error('规则加载失败'); return r.json()});
 let W=1280,H=720;
 const MOBILE_INFO={android:/Android/i.test(navigator.userAgent),ios:/iPhone|iPad|iPod/i.test(navigator.userAgent),coarse:matchMedia('(pointer:coarse)').matches,narrow:Math.min(screen.width,screen.height)<=600,handsetViewport:Math.min(innerWidth,innerHeight)<=430&&Math.max(innerWidth,innerHeight)<=950};
 const mobilePerformanceMode=MOBILE_INFO.android||MOBILE_INFO.ios||(MOBILE_INFO.coarse&&MOBILE_INFO.narrow)||MOBILE_INFO.handsetViewport;
@@ -115,7 +121,7 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const shortestAngleDelta=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
 const TAU=Math.PI*2;
-const UNIT_ICONS={snake:'🐍',lion:'🦁',elephant:'🐘',dragon:'🐉'};
+const UNIT_ICONS={snake:'🐍',lion:'🦁',elephant:'🐘',dragon:'🐉',deer:'🦌',gorilla:'🦍',ant:'🐜',fox:'🦊'};
 const FIELD={};
 let DEPLOY_SNAP_RADIUS=46;
 const UNIT_BASE_VISUAL_SCALE=.7;
@@ -123,23 +129,13 @@ const CASTLE_GEOMETRY={spawnGap:18};
 const POISON_STATUS_ICON_URL='./assets/images/poison-status-icon-v1.png';
 const poisonStatusIcon=new Image();poisonStatusIcon.decoding='async';poisonStatusIcon.src=POISON_STATUS_ICON_URL;
 
-const UNIT_DATA={
- snake:{name:'毒影蛇',cost:10,hp:500,attack:10,speed:80,range:40,interval:.2,cooldown:5,regen:10,aoe:false,size:23,role:'快速刺客',special:'中毒2/s×10秒，可独立叠加'},
- lion:{name:'圣鬃狮',cost:10,hp:700,attack:25,speed:60,range:50,interval:.5,cooldown:5,regen:15,aoe:false,size:27,role:'均衡战士',special:'参与击杀回复100生命'},
- elephant:{name:'磐石象',cost:10,hp:1000,attack:15,speed:40,range:60,interval:.8,cooldown:5,regen:20,aoe:true,size:32,role:'慢速坦克',special:'每3秒蓄势，下一击造成300%伤害'},
- dragon:{name:'星焰龙',cost:10,hp:800,attack:20,speed:50,range:80,interval:1,cooldown:5,regen:15,aoe:true,size:29,role:'远程魔法战士',special:'群体燃烧20/s×3秒，刷新不叠加'}
-};
-const POTION={cost:5,cooldown:20,scale:1.3};
-const BURST={cost:20,cooldown:20,damage:1000,shots:10};
-const GUARD_CANNON={interval:2,windup:.28,damage:150,rangeFactor:.2};
+const UNIT_DATA=rules.units;
+const POTION=rules.potion;
+const BURST=rules.burst;
+const GUARD_CANNON=rules.guard;
 const FX_TIMING={cannonSpeed:760,cannonExplosion:.38,burstLead:.02,burstStep:.11,burstExplosion:.48};
 const BURST_VISUAL_DURATION=FX_TIMING.burstLead+(BURST.shots-1)*FX_TIMING.burstStep+FX_TIMING.burstExplosion;
-const BUFFS={
- snake:{hp:1,attack:1,speed:2,attackSpeed:2,regen:1,poisonDamage:2,poisonDuration:1.5},
- lion:{hp:2,attack:2,speed:1,attackSpeed:1,regen:1,killHeal:2},
- elephant:{hp:2,attack:1,speed:1,attackSpeed:1,regen:2,heavyDamage:2},
- dragon:{hp:1.3,attack:1.3,speed:1.3,attackSpeed:1.3,regen:1.3,burnDamage:1.3,burnDuration:1.3}
-};
+const BUFFS=rules.buffs;
 
 class AudioManager{
  constructor(){
@@ -182,7 +178,7 @@ function syncStaticUI(){
  const rows={
   snake:{special:30,label:'30.0（毒，6秒窗）'},lion:{special:0,label:'0'},elephant:{special:10,label:'10.0（重击）'},dragon:{special:20,label:'20.0（燃烧）'}
  };
- $('#reportBody').innerHTML=Object.entries(UNIT_DATA).map(([type,d])=>{const direct=d.attack/d.interval,special=rows[type].special,effective=(direct+special)*(d.aoe?1.35:1),sustain=d.regen+(type==='lion'?10:0),value=d.hp/100+effective/10+d.speed/100+d.range/100+sustain/10;return`<tr><td>${d.name}</td><td>${direct.toFixed(direct%1?2:1)}</td><td>${rows[type].label}</td><td>${effective.toFixed(2)}</td><td>${sustain.toFixed(1)}</td><td>${value.toFixed(2)}</td><td>${d.cost}</td><td>${(value/d.cost).toFixed(2)}</td></tr>`}).join('');
+ $('#reportBody').innerHTML=Object.entries(UNIT_DATA).map(([type,d])=>{const direct=d.attack/d.interval,special=(rows[type]?.special||0),effective=(direct+special)*(d.aoe?1.35:1),sustain=d.regen+(type==='lion'?10:0),value=d.hp/100+effective/10+d.speed/100+d.range/100+sustain/10;return`<tr><td>${d.name}</td><td>${direct.toFixed(direct%1?2:1)}</td><td>${(rows[type]?.label||'0')}</td><td>${effective.toFixed(2)}</td><td>${sustain.toFixed(1)}</td><td>${value.toFixed(2)}</td><td>${d.cost}</td><td>${(value/d.cost).toFixed(2)}</td></tr>`}).join('');
 }
 
 class Path{
@@ -193,7 +189,7 @@ class Path{
 }
 
 class Game{
- constructor(){this.state='menu';this.mode='cross';this.duration=300;this.timeLeft=300;this.elapsed=0;this.paths=[];this.units=[];this.projectiles=[];this.fx=[];this.battleEvents=[];this.accumulator=0;this.pauseReasons=new Set();this.texts=[];this.spawnHistory=[];this.nextId=1;this.selected=null;this.hoverLane=-1;this.coins={player:15,enemy:15};this.potionArmed={player:null,enemy:null};this.cool={player:{},enemy:{}};this.tacticCool={player:{potion:0,burst:0},enemy:{potion:0,burst:0}};this.towers={};this.aiClock=1;this.aiLastDeployAt=-Infinity;this.last=0;this.grass=[];this.intensity=0;this.pointer={x:0,y:0};this.cannonLaunches=0;this.cannonLaunchesBySide={player:0,enemy:0};this.lastCannonShot=null;this.burstUses=0;this.staticBg=null;this.staticBgDpr=0;this.makeGrass();this.buildPaths();this.resetTowers();}
+ constructor(){this.state='menu';this.mode='cross';this.duration=300;this.timeLeft=300;this.elapsed=0;this.paths=[];this.units=[];this.projectiles=[];this.fx=[];this.battleEvents=[];this.accumulator=0;this.pauseReasons=new Set();this.texts=[];this.spawnHistory=[];this.nextId=1;this.selected=null;this.hoverLane=-1;this.coins={player:rules.coins,enemy:rules.coins};this.potionArmed={player:null,enemy:null};this.cool={player:{},enemy:{}};this.tacticCool={player:{potion:0,burst:0},enemy:{potion:0,burst:0}};this.towers={};this.aiClock=1;this.aiLastDeployAt=-Infinity;this.last=0;this.grass=[];this.intensity=0;this.pointer={x:0,y:0};this.cannonLaunches=0;this.cannonLaunchesBySide={player:0,enemy:0};this.lastCannonShot=null;this.burstUses=0;this.staticBg=null;this.staticBgDpr=0;this.makeGrass();this.buildPaths();this.resetTowers();}
  makeGrass(){let seed=14591;const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646},count=mobilePerformanceMode?190:430;for(let i=0;i<count;i++)this.grass.push({x:rnd()*W,y:rnd()*H,r:rnd()*1.7+.3,a:rnd()*.22+.05});}
  buildPaths(){
   const key=[W,H,this.mode,renderDpr()].join(':');if(this.geometryKey===key)return;this.geometryKey=key;
@@ -209,9 +205,9 @@ class Game{
  aimAngle(t,u){const p=CandyField.project(this.field,u.x,u.y),pose=CandyField.cannonPose(this.field,t.side,t.angle,0);return Math.atan2((p.y-pose.y)/.55,p.x-pose.x);}
 
  resetTowers(){this.towers={player:this.newTower('player'),enemy:this.newTower('enemy')};}
- newTower(side){return{kind:'tower',side,hp:5000,maxHp:5000,x:side==='player'?FIELD.towerLeft:FIELD.towerRight,y:FIELD.centerY,angle:side==='player'?0:Math.PI,range:this.field.L*(1170/1070)*GUARD_CANNON.rangeFactor,damage:GUARD_CANNON.damage,shotClock:0,windup:0,targetId:null,hitFlash:0,shake:0,recoil:0};}
+ newTower(side){return{kind:'tower',side,hp:rules.wall,maxHp:rules.wall,x:side==='player'?FIELD.towerLeft:FIELD.towerRight,y:FIELD.centerY,angle:side==='player'?0:Math.PI,range:this.field.L*(1170/1070)*GUARD_CANNON.rangeFactor,damage:GUARD_CANNON.damage,shotClock:0,windup:0,targetId:null,hitFlash:0,shake:0,recoil:0};}
   start(){
-   audio.stopGame();this.state='playing';this.timeLeft=this.duration;this.elapsed=0;this.accumulator=0;this.last=0;this.pauseReasons.clear();this.units=[];this.projectiles=[];this.fx=[];this.battleEvents=[];this.texts=[];this.spawnHistory=[];this.nextId=1;this.cannonLaunches=0;this.cannonLaunchesBySide={player:0,enemy:0};this.lastCannonShot=null;this.burstUses=0;this.coins={player:15,enemy:15};this.potionArmed={player:null,enemy:null};this.cool={player:{snake:0,lion:0,elephant:0,dragon:0},enemy:{snake:0,lion:0,elephant:0,dragon:0}};this.tacticCool={player:{potion:0,burst:0},enemy:{potion:0,burst:0}};this.aiClock=1.2;this.aiLastDeployAt=-Infinity;this.aiCommander=null;this.selected=null;this.buildPaths();this.resetTowers();this.updateHUD();hideAllOverlays();updateSystemButtons();this.hint('拖拽卡牌到任意道路位置部署；药水拖到卡牌强化下一只');audio.start(true);syncEnvironmentPause();
+   this.crown=new CrownContest(rules.crown);audio.stopGame();this.state='playing';this.timeLeft=this.duration;this.elapsed=0;this.accumulator=0;this.last=0;this.pauseReasons.clear();this.units=[];this.projectiles=[];this.fx=[];this.battleEvents=[];this.texts=[];this.spawnHistory=[];this.nextId=1;this.cannonLaunches=0;this.cannonLaunchesBySide={player:0,enemy:0};this.lastCannonShot=null;this.burstUses=0;this.coins={player:rules.coins,enemy:rules.coins};this.potionArmed={player:null,enemy:null};this.cool={player:{snake:0,lion:0,elephant:0,dragon:0},enemy:{snake:0,lion:0,elephant:0,dragon:0}};this.tacticCool={player:{potion:0,burst:0},enemy:{potion:0,burst:0}};this.aiClock=1.2;this.aiLastDeployAt=-Infinity;this.aiCommander=null;this.selected=null;this.buildPaths();this.resetTowers();this.updateHUD();hideAllOverlays();updateSystemButtons();this.hint('拖拽卡牌到任意道路位置部署；药水拖到卡牌强化下一只');audio.start(true);syncEnvironmentPause();
  }
  end(reason='时间结束'){
   if(this.state!=='playing')return;this.state='ended';cleanupDrag();this.battleEvents=[];this.fx=this.fx.filter(f=>f.kind!=='burstPending');this.accumulator=0;this.pauseReasons.clear();let win;if(this.towers.enemy.hp<=0&&this.towers.player.hp<=0)win='draw';else if(this.towers.enemy.hp<=0)win='player';else if(this.towers.player.hp<=0)win='enemy';else if(this.towers.player.hp===this.towers.enemy.hp)win='draw';else win=this.towers.player.hp>this.towers.enemy.hp?'player':'enemy';
@@ -220,7 +216,7 @@ class Game{
  hint(txt){const e=$('#actionHint');e.textContent=txt;e.classList.add('show');clearTimeout(this.hintTimer);this.hintTimer=setTimeout(()=>e.classList.remove('show'),2300)}
  select(kind,type=null){this.selected={kind,type};$$('.card,.tactic').forEach(e=>e.classList.remove('selected'));if(kind==='unit')$(`.card[data-type="${type}"]`).classList.add('selected');if(kind==='potion')$('#potionBtn').classList.add('selected');if(kind==='burst')$('#burstBtn').classList.add('selected');this.hint(kind==='unit'?'点击或拖到任意道路位置部署':kind==='potion'?'请把药水拖到一张卡牌上':'点击或拖到一条道路发动10连炮');}
  clearSelection(){$$('.card,.tactic').forEach(e=>e.classList.remove('selected'));this.selected=null;}
- deploy(side,type,lane,spawnT=null){if(this.state!=='playing'||!Object.hasOwn(UNIT_DATA,type)||!['player','enemy'].includes(side)||!Number.isInteger(lane)||lane<0||lane>2)return false;const d=UNIT_DATA[type],c=this.coins[side];if(c<d.cost||this.cool[side][type]>0)return false;this.coins[side]-=d.cost;this.cool[side][type]=d.cooldown;const u=this.createUnit(side,type,lane,spawnT);this.spawnHistory.push({side,type,lane,t:u.t,x:u.x,y:u.y,facing:u.facing,at:this.elapsed});if(this.potionArmed[side]===type){this.potionArmed[side]=null;this.buffUnit(u);}this.units.push(u);this.fx.push({kind:'summon',x:u.x,y:u.y,t:.55,max:.55,side});audio.sfx('deploy');return true;}
+ deploy(side,type,lane,spawnT=null){if(this.state!=='playing'||!Object.hasOwn(UNIT_DATA,type)||!['player','enemy'].includes(side)||!Number.isInteger(lane)||lane<0||lane>2)return false;const d=UNIT_DATA[type],c=this.coins[side];if(c<d.cost||this.cool[side][type]>0)return false;this.coins[side]-=d.cost;this.cool[side][type]=d.cooldown;const u=this.createUnit(side,type,lane,spawnT);this.spawnHistory.push({side,type,lane,t:u.t,x:u.x,y:u.y,facing:u.facing,at:this.elapsed});if(this.potionArmed[side]===type){this.potionArmed[side]=null;this.buffUnit(u);}this.units.push(u);if(type==='ant'){const count=u.buffed?BUFFS.ant.count:rules.skills.ant.count;for(let i=1;i<count;i++){const ant=this.createUnit(side,type,lane,clamp(u.t+(side==='player'?1:-1)*i*.003,.012,.988));if(u.buffed)this.buffUnit(ant);this.units.push(ant)}}this.fx.push({kind:'summon',x:u.x,y:u.y,t:.55,max:.55,side});audio.sfx('deploy');return true;}
  spawnT(side,type,lane){const distance=(UNIT_DATA[type].size*UNIT_BASE_VISUAL_SCALE+CASTLE_GEOMETRY.spawnGap)*this.unitScale(),path=this.paths[lane];return side==='player'?distance/path.length:1-distance/path.length;}
  cannonPose(t,recoil=t.recoil){return CandyField.cannonPose(this.field,t.side,t.angle,recoil);}
  cannonMuzzle(t,recoil=t.recoil){const screen=CandyField.muzzle(this.field,t.side,t.angle,recoil);return CandyField.unproject(this.field,screen.x,screen.y);}
@@ -254,30 +250,49 @@ class Game{
   while(this.accumulator+1e-9>=step&&this.state==='playing'){this.accumulator=Math.max(0,this.accumulator-step);this.simulate(step);}
  }
  simulate(dt){if(this.state!=='playing')return;if(Number.isFinite(this.duration))dt=Math.min(dt,Math.max(0,this.timeLeft));this.elapsed+=dt;if(Number.isFinite(this.duration))this.timeLeft=Math.max(0,this.timeLeft-dt);
-  this.coins.player+=1*dt;this.coins.enemy+=1*dt;
+  this.coins.player+=rules.income*dt;this.coins.enemy+=rules.income*dt;
   if(Number.isFinite(this.duration)&&this.timeLeft<=1e-9){this.timeLeft=0;this.end('时间结束');return;}
   for(const side of ['player','enemy']){for(const k in this.cool[side])this.cool[side][k]=Math.max(0,this.cool[side][k]-dt);for(const k in this.tacticCool[side])this.tacticCool[side][k]=Math.max(0,this.tacticCool[side][k]-dt);}
-  this.updateUnits(dt);this.updateCannons(dt);this.updateProjectiles(dt);this.updateBattleEvents(dt);this.updateFx(dt);this.updateAI(dt);this.updateHUD();
+  this.crown.update(this,dt);this.updateUnits(dt);this.updateCannons(dt);this.updateProjectiles(dt);this.updateBattleEvents(dt);this.updateFx(dt);this.updateAI(dt);this.updateHUD();
   const low=Math.min(this.towers.player.hp/this.towers.player.maxHp,this.towers.enemy.hp/this.towers.enemy.maxHp),time=Number.isFinite(this.duration)?1-this.timeLeft/this.duration:0;this.intensity=clamp((1-low)*.65+time*.45,0,1);
   if(this.towers.player.hp<=0||this.towers.enemy.hp<=0)this.end('城门被摧毁');
  }
  updateUnits(dt){
-  for(const u of this.units){if(u.dead)continue;u.attackClock-=dt;u.attackAnim=Math.max(0,u.attackAnim-dt*4);u.hitFlash=Math.max(0,u.hitFlash-dt*6);u.bob+=dt*5;u.charge+=dt;if(u.type==='elephant'&&u.charge>=3)u.heavyReady=true;
-   if(u.regen>0)this.heal(u,u.regen*dt,false);
+  for(const u of this.units){if(u.dead)continue;const rage=u.type==='gorilla'?1+(1-u.hp/u.maxHp)*(u.buffed?u.buff.rage:rules.skills.gorilla.rage):1;
+   u.moveRate=rage*this.crown.moveRate(u.side);
+   u.attackClock-=dt*rage*this.crown.attackRate(u.side);u.attackAnim=Math.max(0,u.attackAnim-dt*4);u.hitFlash=Math.max(0,u.hitFlash-dt*6);u.bob+=dt*5;u.charge+=dt;if(u.type==='elephant'&&u.charge>=rules.skills.elephant.period)u.heavyReady=true;
+   if(u.regen>0)this.heal(u,u.regen*dt*this.crown.regenRate(u.side),false);
    let dot=0;if(u.poisons.length){for(const e of u.poisons){e.t-=dt;dot+=e.dps*dt;}u.poisons=u.poisons.filter(e=>e.t>0);}if(u.burn>0){u.burn-=dt;dot+=u.burnDps*dt;}if(dot>0)this.damage(u,dot,null,'dot',false);
    if(u.dead)continue;
    const enemies=this.units.filter(v=>!v.dead&&v.side!==u.side&&Math.hypot(v.x-u.x,v.y-u.y)<=u.range*this.laneScale(u.lane)+v.size*.35*this.unitScale());
    let target=null;if(enemies.length)target=enemies.sort((a,b)=>dist(u,a)-dist(u,b))[0];
    const tower=this.towers[u.side==='player'?'enemy':'player'],gate=this.paths[u.lane].at(u.side==='player'?1:0),td=Math.hypot(gate.x-u.x,gate.y-u.y);
+   if(u.type==='deer'){
+    u.healClock=(u.healClock??0)-dt;
+    const friends=this.units.filter(v=>v!==u&&!v.dead&&v.side===u.side&&dist(u,v)<=u.range*this.laneScale(u.lane));
+    const patient=friends.filter(v=>v.hp<v.maxHp).sort((a,b)=>a.hp-b.hp||a.id-b.id)[0]||(!friends.length&&u.hp<u.maxHp?u:null);
+    if(patient&&u.healClock<=0){u.healClock=1;this.heal(patient,rules.skills.deer.heal*(u.buffed?u.buff.heal:1));this.fx.push({kind:'healing',source:u,target:patient,x:patient.x,y:patient.y,t:.6,max:.6})}
+   }
+   if(u.type==='fox'){
+    if(target&&!(u.foxRest>0)){
+     const skill=rules.skills.fox;
+     const back=this.units.filter(v=>!v.dead&&v.side!==u.side&&dist(u,v)<=this.field.L*skill.reach).sort((a,b)=>(b.x-a.x)*(u.side==='player'?1:-1))[0];
+     if(back){u.foxRest=skill.reset;for(let n=0;n<(u.buffed?u.buff.count:skill.count);n++){
+      const clone=this.createUnit(u.side,'fox',back.lane,back.t+(u.side==='player'?-1:1)*(.008+n*.003));
+      if(u.buffed)this.buffUnit(clone);clone.foxRest=skill.reset;clone.firstHit=u.buffed?u.buff.firstHit:skill.firstHit;this.units.push(clone);
+     }}
+    }
+    if(u.foxRest>0)u.foxRest=target||td<=u.range*this.laneScale(u.lane)?rules.skills.fox.reset:Math.max(0,u.foxRest-dt);
+   }
    if(target){u.facing=Math.atan2(target.y-u.y,target.x-u.x);if(u.attackClock<=0)this.unitAttack(u,target);}
    else if(td<=u.range*this.laneScale(u.lane)){u.facing=Math.atan2(gate.y-u.y,gate.x-u.x);if(u.attackClock<=0)this.unitAttack(u,tower);}
    else this.moveUnit(u,dt);
   }
   this.units=this.units.filter(u=>!u.remove);
  }
- moveUnit(u,dt){const dir=u.side==='player'?1:-1,path=this.paths[u.lane];u.t=clamp(u.t+dir*u.speed*this.laneScale(u.lane)*dt/path.length,.012,.988);const p=path.at(u.t);u.x=p.x;u.y=p.y;u.facing=path.tangent(u.t)+(dir<0?Math.PI:0);
+ moveUnit(u,dt){const dir=u.side==='player'?1:-1,path=this.paths[u.lane],before=u.t;u.t=clamp(u.t+dir*(u.moveRate||1)*u.speed*this.laneScale(u.lane)*dt/path.length,.012,.988);if(this.crown?.active===3&&this.crown.owner===u.side&&(before-.5)*dir<=0&&(u.t-.5)*dir>=0){u.lane=Math.floor(Math.random()*3);u.t=dir>0?.97:.03}const p=this.paths[u.lane].at(u.t);u.x=p.x;u.y=p.y;u.facing=this.paths[u.lane].tangent(u.t)+(dir<0?Math.PI:0);
  }
- unitAttack(u,target){u.attackClock=u.interval;u.attackAnim=1;if(target.kind==='unit'){const clashTime=clamp(u.interval*.65,.16,.38);this.fx.push({kind:'clash',x:(u.x+target.x)/2,y:(u.y+target.y)/2,t:clashTime,max:clashTime});}let mult=1;if(u.type==='elephant'&&u.heavyReady){mult=3*(u.buffed?(u.buff.heavyDamage||1):1);u.heavyReady=false;u.charge=0;this.fx.push({kind:'heavy',x:u.x,y:u.y,t:.45,max:.45});}
+ unitAttack(u,target){u.attackClock=u.interval;u.attackAnim=1;if(target.kind==='unit'){const clashTime=clamp(u.interval*.65,.16,.38);this.fx.push({kind:'clash',x:(u.x+target.x)/2,y:(u.y+target.y)/2,t:clashTime,max:clashTime});}let mult=u.firstHit||1;u.firstHit=0;if(u.type==='elephant'&&u.heavyReady){mult=rules.skills.elephant.multiplier*(u.buffed?(u.buff.heavyDamage||1):1);u.heavyReady=false;u.charge=0;this.fx.push({kind:'heavy',x:u.x,y:u.y,t:.45,max:.45});}
   const targets=[];if(target.kind==='tower')targets.push(target);else if(UNIT_DATA[u.type].aoe){for(const v of this.units)if(!v.dead&&v.side!==u.side&&Math.hypot(v.x-u.x,v.y-u.y)<=u.range*this.laneScale(u.lane)+v.size*.35*this.unitScale())targets.push(v);}else targets.push(target);
   if(u.type==='dragon'){
    for(const v of targets){this.projectiles.push({kind:'fire',x:u.x,y:u.y,tx:v.x,ty:v.y,target:v,source:u,speed:520*this.laneScale(u.lane),damage:u.attack*mult});}
@@ -287,10 +302,10 @@ class Game{
   }
  }
  resolveUnitHit(u,v,amount){if(v.kind==='tower'){this.damageTower(v,amount);return;}this.damage(v,amount,u,'attack',true);
-  if(u.type==='snake'&&!v.dead){const pd=2*(u.buffed?(u.buff.poisonDamage||1):1),dur=10*(u.buffed?(u.buff.poisonDuration||1):1);v.poisons.push({dps:pd,t:dur,source:u});}
-  if(u.type==='dragon'&&!v.dead){v.burnDps=20*(u.buffed?(u.buff.burnDamage||1):1);v.burn=3*(u.buffed?(u.buff.burnDuration||1):1);}
+  if(u.type==='snake'&&!v.dead){const pd=rules.skills.snake.damage*(u.buffed?(u.buff.poisonDamage||1):1),dur=rules.skills.snake.duration*(u.buffed?(u.buff.poisonDuration||1):1);v.poisons.push({dps:pd,t:dur,source:u});}
+  if(u.type==='dragon'&&!v.dead){v.burnDps=rules.skills.dragon.damage*(u.buffed?(u.buff.burnDamage||1):1);v.burn=rules.skills.dragon.duration*(u.buffed?(u.buff.burnDuration||1):1);}
  }
- damage(target,amount,source,kind='attack',show=true){if(target.dead)return 0;if(target.kind==='unit'&&source?.kind==='unit')target.contributors[source.id]=true;const before=target.hp;target.hp=Math.max(0,target.hp-amount);target.hitFlash=1;if(show&&amount>=2)this.texts.push({x:target.x,y:target.y-25,text:`-${Math.round(amount)}`,t:.7,max:.7,color:kind==='dot'?'#c882ff':'#fff0b5'});if(target.hp<=0){target.dead=true;target.remove=true;this.fx.push({kind:'death',x:target.x,y:target.y,t:.6,max:.6,side:target.side});audio.sfx('death');for(const lion of this.units){if(!lion.dead&&lion.type==='lion'&&lion.side!==target.side&&target.contributors[lion.id]){const h=100*(lion.buffed?(lion.buff.killHeal||1):1);this.heal(lion,h,true);this.fx.push({kind:'lionHeal',x:lion.x,y:lion.y,t:.75,max:.75});}}}return before-target.hp;}
+ damage(target,amount,source,kind='attack',show=true){if(target.dead)return 0;if(target.kind==='unit'&&source?.kind==='unit')target.contributors[source.id]=true;const before=target.hp;target.hp=Math.max(0,target.hp-amount);target.hitFlash=1;if(show&&amount>=2)this.texts.push({x:target.x,y:target.y-25,text:`-${Math.round(amount)}`,t:.7,max:.7,color:kind==='dot'?'#c882ff':'#fff0b5'});if(target.hp<=0){target.dead=true;target.remove=true;this.fx.push({kind:'death',x:target.x,y:target.y,t:.6,max:.6,side:target.side});audio.sfx('death');for(const lion of this.units){if(!lion.dead&&lion.type==='lion'&&lion.side!==target.side&&target.contributors[lion.id]){const h=rules.skills.lion.heal*(lion.buffed?(lion.buff.killHeal||1):1);this.heal(lion,h,true);this.fx.push({kind:'lionHeal',x:lion.x,y:lion.y,t:.75,max:.75});}}}return before-target.hp;}
  heal(u,a,show=true){if(u.dead)return;const old=u.hp;u.hp=Math.min(u.maxHp,u.hp+a);if(show&&u.hp>old)this.texts.push({x:u.x,y:u.y-32,text:`+${Math.round(u.hp-old)}`,t:.7,max:.7,color:'#8effb0'});}
  damageTower(t,a){if(t.hp<=0)return;t.hp=Math.max(0,t.hp-a);t.hitFlash=1;t.shake=.2;this.texts.push({x:t.x+(t.side==='player'?35:-35),y:t.y-70,text:`-${Math.round(a)}`,t:.8,max:.8,color:'#ffd0a5'});audio.sfx('hit');}
  updateCannons(dt){for(const side of ['player','enemy']){const t=this.towers[side];t.hitFlash=Math.max(0,t.hitFlash-dt*5);t.shake=Math.max(0,t.shake-dt);t.shotClock=Math.max(0,t.shotClock-dt);t.recoil=Math.max(0,t.recoil-dt*5.5);
@@ -311,15 +326,16 @@ class Game{
  }
  updateFx(dt){for(const f of this.fx)f.t-=dt;this.fx=this.fx.filter(f=>f.t>0);for(const t of this.texts)t.t-=dt;this.texts=this.texts.filter(t=>t.t>0);}
 
- updateAI(dt){this.aiCommander ||= new OrdinaryCommander('enemy',{units:UNIT_DATA,buffs:BUFFS,potion:POTION,burst:BURST,fxTiming:FX_TIMING});this.aiCommander.update(this);this.aiLastDeployAt=this.aiCommander.lastDeploy;}
+ updateAI(dt){this.aiCommander ||= new OrdinaryCommander('enemy',{units:UNIT_DATA,buffs:BUFFS,potion:POTION,burst:BURST,fxTiming:FX_TIMING,skills:rules.skills});this.aiCommander.update(this);this.aiLastDeployAt=this.aiCommander.lastDeploy;}
 
- updateHUD(){const pt=this.towers.player,et=this.towers.enemy;$('#playerHpFill').style.width=`${pt.hp/pt.maxHp*100}%`;$('#enemyHpFill').style.width=`${et.hp/et.maxHp*100}%`;$('#playerHpText').textContent=`${Math.ceil(pt.hp)} / ${pt.maxHp}`;$('#enemyHpText').textContent=`${Math.ceil(et.hp)} / ${et.maxHp}`;if(Number.isFinite(this.timeLeft)){const m=Math.floor(this.timeLeft/60),s=Math.floor(this.timeLeft%60);$('#timer').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;}else $('#timer').textContent='∞';$('#modeLabel').textContent=this.mode==='cross'?'交汇战线':'三路战线';$('#coinAmount').textContent=this.coins.player.toFixed(1);$('#coinFill').style.width=`${clamp(this.coins.player/20*100,0,100)}%`;
+ updateHUD(){if(this.crown)$('#modeLabel').textContent=this.crown.label();
+  const pt=this.towers.player,et=this.towers.enemy;$('#playerHpFill').style.width=`${pt.hp/pt.maxHp*100}%`;$('#enemyHpFill').style.width=`${et.hp/et.maxHp*100}%`;$('#playerHpText').textContent=`${Math.ceil(pt.hp)} / ${pt.maxHp}`;$('#enemyHpText').textContent=`${Math.ceil(et.hp)} / ${et.maxHp}`;if(Number.isFinite(this.timeLeft)){const m=Math.floor(this.timeLeft/60),s=Math.floor(this.timeLeft%60);$('#timer').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;}else $('#timer').textContent='∞';$('#coinAmount').textContent=this.coins.player.toFixed(1);$('#coinFill').style.width=`${clamp(this.coins.player/20*100,0,100)}%`;
   for(const [type,d] of Object.entries(UNIT_DATA)){const el=$(`.card[data-type="${type}"]`),cd=this.cool.player[type]||0;el.classList.toggle('disabled',this.coins.player<d.cost||cd>0);el.classList.toggle('armed',this.potionArmed.player===type);el.querySelector('.cool-mask').style.height=`${cd/d.cooldown*100}%`;el.querySelector('.cool-label').textContent=cd>0?cd.toFixed(1):'';}
   this.updateTacticDom($('#potionBtn'),this.tacticCool.player.potion,POTION.cooldown,this.coins.player<POTION.cost||!!this.potionArmed.player);this.updateTacticDom($('#burstBtn'),this.tacticCool.player.burst,BURST.cooldown,this.coins.player<BURST.cost);updateSystemButtons();
  }
  updateTacticDom(el,cd,max,poor){el.style.filter=poor||cd>0?'grayscale(.55) brightness(.7)':'';el.querySelector('.cool-mask').style.height=`${cd/max*100}%`;el.querySelector('.cool-label').textContent=cd>0?cd.toFixed(1):'';}
  rebuildStaticBackground(){CandyField.releaseCanvas(this.staticBg);this.staticBg=CandyField.background(this.field,renderDpr());this.staticBgDpr=renderDpr();}
- render(){const dpr=renderDpr();if(!this.staticBg||this.staticBgDpr!==dpr)this.rebuildStaticBackground();ctx.clearRect(0,0,W,H);ctx.drawImage(this.staticBg,0,0,W,H);this.drawBases();this.drawSelection();for(const f of this.fx)if(f.kind==='burstPending')this.drawFx(f);const arr=[...this.units].sort((a,b)=>a.y-b.y);for(const u of arr)this.drawUnit(u);for(const p of this.projectiles)this.drawProjectile(p);for(const f of this.fx)if(f.kind!=='burstPending')this.drawFx(f);for(const t of this.texts)this.drawText(t);}
+ render(){const dpr=renderDpr();if(!this.staticBg||this.staticBgDpr!==dpr)this.rebuildStaticBackground();ctx.clearRect(0,0,W,H);ctx.drawImage(this.staticBg,0,0,W,H);this.crown?.draw(ctx,this);this.drawBases();this.drawSelection();for(const f of this.fx)if(f.kind==='burstPending')this.drawFx(f);const arr=[...this.units].sort((a,b)=>a.y-b.y);for(const u of arr)this.drawUnit(u);for(const p of this.projectiles)this.drawProjectile(p);for(const f of this.fx)if(f.kind!=='burstPending')this.drawFx(f);for(const t of this.texts)this.drawText(t);}
 
  drawBases(){this.drawTower(this.towers.player);this.drawTower(this.towers.enemy);}
  drawTower(t){
@@ -372,7 +388,10 @@ class Game{
   ctx.restore();
  }
 
- drawFx(f){const q=1-f.t/f.max;ctx.save();const p=CandyField.project(this.field,f.x,f.y);ctx.translate(p.x,p.y);ctx.scale(this.unitScale()*p.k,this.unitScale()*p.k);if(f.kind==='summon'){ctx.strokeStyle=f.side==='player'?`rgba(91,183,255,${1-q})`:`rgba(255,105,118,${1-q})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,10+q*42,0,TAU);ctx.stroke();for(let i=0;i<8;i++){ctx.rotate(TAU/8);ctx.fillStyle=`rgba(255,239,170,${1-q})`;ctx.fillRect(20+q*20,-2,8,4);}}
+ drawFx(f){if(f.kind==='healing'){
+   const a=CandyField.project(this.field,f.source.x,f.source.y),b=CandyField.project(this.field,f.target.x,f.target.y),r=this.unitScale()*16;
+   ctx.save();ctx.strokeStyle='#53f399';ctx.globalAlpha=f.t/f.max;ctx.lineWidth=r*.18;ctx.beginPath();ctx.moveTo(a.x,a.y-r);ctx.quadraticCurveTo((a.x+b.x)/2,Math.min(a.y,b.y)-3*r,b.x,b.y-r);ctx.stroke();ctx.beginPath();ctx.ellipse(b.x,b.y,r,r*.4,0,0,TAU);ctx.stroke();for(const offset of [-.6,0,.6]){ctx.beginPath();ctx.moveTo(b.x+offset*r,b.y);ctx.lineTo(b.x+offset*r,b.y-r*1.7);ctx.stroke()}ctx.restore();return}
+   const q=1-f.t/f.max;ctx.save();const p=CandyField.project(this.field,f.x,f.y);ctx.translate(p.x,p.y);ctx.scale(this.unitScale()*p.k,this.unitScale()*p.k);if(f.kind==='summon'){ctx.strokeStyle=f.side==='player'?`rgba(91,183,255,${1-q})`:`rgba(255,105,118,${1-q})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,10+q*42,0,TAU);ctx.stroke();for(let i=0;i<8;i++){ctx.rotate(TAU/8);ctx.fillStyle=`rgba(255,239,170,${1-q})`;ctx.fillRect(20+q*20,-2,8,4);}}
    else if(f.kind==='potion'){ctx.globalAlpha=1-q;ctx.font='28px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';MobileEmoji.draw(ctx,'👑',0,-24-q*10);}
   else if(f.kind==='burstPending'){const pulse=.5+.5*Math.sin(performance.now()/80);ctx.strokeStyle=`rgba(255,92,53,${.5+pulse*.35})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,25+pulse*8,0,TAU);ctx.stroke();ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(13,0);ctx.moveTo(0,-13);ctx.lineTo(0,13);ctx.stroke();}
    else if(f.kind==='muzzle'){ctx.rotate(f.angle);ctx.globalAlpha=1-q;ctx.fillStyle='#fff4b0';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(18-q*8,-7+q*4);ctx.lineTo(29-q*13,0);ctx.lineTo(18-q*8,7-q*4);ctx.closePath();ctx.fill();ctx.fillStyle='#ffae45';ctx.beginPath();ctx.arc(2,0,7*(1-q),0,TAU);ctx.fill();}
@@ -472,7 +491,8 @@ $('#audioBtn').addEventListener('click',()=>{audio.ensureContext();const m=audio
 $('#fullBtn').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await shell.requestFullscreen();else await document.exitFullscreen();}catch(e){game.hint('浏览器未允许全屏')}});
 function hideAllOverlays(){closeGameMenu();$('#menuOverlay').classList.add('hidden');$('#resultOverlay').classList.add('hidden');$('#reportOverlay').classList.add('hidden');shell.classList.remove('report-open')}
 updateSystemButtons();
-})();
+$('#startBtn').disabled=false;
+})().catch(error=>{document.querySelector('#startBtn').textContent='加载失败，请刷新';console.error(error)});
 </script>
 </body>
 </html>

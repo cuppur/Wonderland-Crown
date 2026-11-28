@@ -1,7 +1,6 @@
-# 当前任务状态（2026-11-28）
+# 交汇战线 · 2026-11-28
 
-- 正式游戏在根目录唯一主分支 `UI`。普通动物版、双地图、离线 Emoji 图集和 Android 构建保留。
-- Windows 入口统一为 `一键启动.cmd`。启动器从当前目录运行，支持源码 ZIP。
-- 单位属性表保留在本地忽略目录，修改单位数值时用 `--require-balance-table` 校验。
-- GitHub Pages 由 UI 推送触发，Lovable 门户读取 Pages 上的游戏。发布及公网验证见 `LOVABLE_DEPLOY.md`。
-- 已验证源码 ZIP 启动、旧启动缓存、Lovable 跨站全屏和旧地址跳转。公网桌面及 Android 触屏和 WebKit 触屏的双地图均通过，14 个公开游戏文件与 UI 的 Git 内容逐字节一致。
+- 更新前本地检查点为 1a60804。正式入口只展示交汇地图，八张卡全部可用。
+- 维护 assets/data/game-rules.json；编辑后运行 python tools/sync_offline_rules.py 更新离线副本，并运行 python tests/verify_game.py --require-balance-table。工作簿只在本地维护。
+- 中央王冠共用带方向的拔河进度，持续效果结束后休眠30秒，瞬时雷霆直接进入休眠。
+- 王冠以红蓝冠线分色表现进度，红方独自压境 8 秒为红 70%。夺冠触发同色光束、光粒和扩散光环。

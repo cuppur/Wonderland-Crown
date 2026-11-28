@@ -15,8 +15,9 @@
 ## 游戏与开发
 
 - 正式入口：index.html；发布需保留 css/、js/、assets/。
-- 单位：蛇、狮、象、龙；支持双地图、药水、炮阵、暂停、音频及数值报告。
+- 单位：蛇、狮、象、龙、鹿、猩、蚁群、狐，八卡同时可用；交汇战线支持中央王冠争夺、药水、炮阵、暂停、音频及数值报告。
 - Emoji：固定使用手机 Noto Color Emoji 2.051 导出的离线图集，电脑与手机共用同一套动物、技能和状态图标；来源及许可见 assets/emoji/。
+- 游戏规则配置为 `assets/data/game-rules.json`。更新配置后运行 `python tools/sync_offline_rules.py`，同步离线入口。
 - 静态检查：`python tests/verify_game.py`。改动单位数值时，用 `python tests/verify_game.py --require-balance-table` 校验本地只读属性表。
 - 浏览器回归：python tests/playtest_game.py。
 - 实际战斗属性：python tests/playtest_balance.py。
