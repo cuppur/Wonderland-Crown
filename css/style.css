@@ -41,7 +41,32 @@ button:focus-visible,select:focus-visible,.mode-option:focus-visible{outline:3px
 .system-btn,.icon-btn{display:flex;align-items:center;gap:.7rem;width:100%;min-height:2.8rem;padding:.65rem .8rem;border:0;background:transparent;border-radius:.8rem;font-size:max(12px,1.15rem);font-weight:700;text-align:left}
 .system-btn:hover,.icon-btn:hover{background:#f5e5cc}.btn-icon{font:1.6rem var(--emoji);width:2rem;text-align:center}
 #actionHint{position:absolute;z-index:6;left:50%;top:8.2rem;transform:translateX(-50%);padding:.55rem 1.2rem;background:rgba(106,75,54,.88);border-radius:2rem;color:#fffaf0;font-size:max(10px,1rem);max-width:85%;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
-#actionHint.show{opacity:1}#pauseBanner{display:none;position:absolute;z-index:6;left:50%;top:42%;transform:translate(-50%,-50%);border:.18rem solid #bd926a;border-radius:1.2rem;background:#fff8e9;padding:1rem 2rem;font-size:max(18px,2.2rem);font-weight:900}#pauseBanner.show{display:block}
+#actionHint.show{opacity:1}
+/* The announcement is anchored below the clock and never receives gameplay input. */
+#crownBanner{--effect:#7ce0ff;--team:#81d5ff;--panel:#132746;position:absolute;z-index:18;top:7.45rem;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:clamp(10px,1.25rem,22px);width:max-content;max-width:88%;padding:clamp(8px,.9rem,17px) clamp(14px,1.65rem,32px);color:#fffdf3;background:linear-gradient(110deg,var(--panel),#151925);border:2px solid var(--effect);border-radius:1.18rem;box-shadow:0 0 0 .24rem #fff4,0 0 2rem var(--effect),0 .5rem 1.3rem #10152a66;pointer-events:none}
+#crownBanner[hidden]{display:none}
+#crownBanner[data-side="enemy"]{--team:#ff98ad}
+#crownBanner[data-effect="1"]{--effect:#91f5b0;--panel:#123d30}
+#crownBanner[data-effect="2"]{--effect:#ffd282;--panel:#4f3215}
+#crownBanner[data-effect="3"]{--effect:#c4a2ff;--panel:#352358}
+#crownBanner[data-effect="4"]{--effect:#ffe182;--panel:#38234e}
+.crown-banner-badge{display:grid;place-items:center;background:#ffffff19;border:1px solid var(--effect);color:var(--effect);border-radius:50%;width:clamp(33px,3.8rem,64px);aspect-ratio:1;flex:none;font-size:clamp(22px,2.9rem,48px);line-height:1;font-family:system-ui,sans-serif}
+.crown-banner-copy{display:grid;gap:.17rem;line-height:1.16}
+.crown-banner-team{color:var(--team);font-weight:850;font-size:clamp(11px,.95rem,17px)}
+.crown-banner-name{font-size:clamp(23px,2.44rem,43px);font-weight:950;letter-spacing:.05em;color:var(--effect)}
+.crown-banner-detail{font-size:clamp(11px,.98rem,17px);font-weight:680}
+.crown-banner-clock{min-width:3ch;text-align:center;padding:.35em .48em;border:1px solid #ffffff50;border-radius:.5rem;font-size:clamp(12px,1.2rem,22px);font-variant-numeric:tabular-nums;font-weight:850}
+#crownBanner[data-stage="onset"]{animation:crown-banner-enter .42s cubic-bezier(.18,.8,.33,1) both}
+#crownBanner[data-stage="active"]{gap:.54rem;padding:.32rem .75rem;border-width:1px;box-shadow:0 .24rem .6rem #10152a55}
+#crownBanner[data-stage="active"] .crown-banner-copy{display:flex;gap:.54rem;align-items:baseline}
+#crownBanner[data-stage="active"] .crown-banner-name{font-size:clamp(13px,1.22rem,21px)}
+#crownBanner[data-stage="active"] .crown-banner-detail{display:none}
+#crownBanner[data-stage="active"] .crown-banner-badge{width:clamp(20px,1.55rem,28px);font-size:clamp(13px,1.12rem,21px)}
+#crownBanner:not([hidden])~#actionHint{opacity:0}
+.crown-sr-only{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+@keyframes crown-banner-enter{from{opacity:0;transform:translate(-50%,-.85rem) scale(.91)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@media(prefers-reduced-motion:reduce){#crownBanner[data-stage="onset"]{animation:none}}
+#pauseBanner{display:none;position:absolute;z-index:6;left:50%;top:42%;transform:translate(-50%,-50%);border:.18rem solid #bd926a;border-radius:1.2rem;background:#fff8e9;padding:1rem 2rem;font-size:max(18px,2.2rem);font-weight:900}#pauseBanner.show{display:block}
 
 /* One tray, original saturated card gradients and orange resource block. */
 #bottomDock{position:absolute;z-index:8;left:50%;bottom:max(.9rem,env(safe-area-inset-bottom));transform:translateX(-50%);height:12.6rem;display:flex;align-items:stretch;gap:.62rem;padding:.62rem .8rem;border-radius:1.7rem;background:#f3dce8;border:max(2px,.25rem) solid #a06d9d;box-shadow:inset 0 .19rem #fff,0 0 0 max(1.5px,.19rem) #ffe8a1,0 .38rem #7a567d,0 .75rem 1.2rem rgba(56,40,61,.3)}

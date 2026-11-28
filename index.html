@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>奇境王冠</title>
 <!-- UI decision: pastel fairy-tale HUD with cards/coins below, tactics at lower left, and all controls outside the road-safe battle zone. -->
-<link rel="stylesheet" href="./css/style.css" />
+<link rel="stylesheet" href="./css/style.css?v=crown4" />
 <link rel="preload" as="image" href="./assets/emoji/mobile-emoji-atlas.png?v=20261128-phone2" />
 </head>
 <body>
@@ -36,6 +36,16 @@
       <button id="homeBtn" class="system-btn" role="menuitem"><span class="btn-icon">🏠</span><span class="btn-label">返回首页</span></button>
     </div>
 
+    <div id="crownBanner" hidden>
+      <span class="crown-banner-badge" aria-hidden="true"></span>
+      <div class="crown-banner-copy">
+        <span class="crown-banner-team"></span>
+        <strong class="crown-banner-name"></strong>
+        <span class="crown-banner-detail"></span>
+      </div>
+      <span class="crown-banner-clock"></span>
+    </div>
+    <span id="crownAnnouncement" class="crown-sr-only" role="status"></span>
     <div id="actionHint">选择卡牌后，点击任意道路位置部署</div>
     <div id="pauseBanner">对局已暂停</div>
 
@@ -98,7 +108,7 @@
   </div>
   <div id="mobileGate" aria-live="polite"><div class="mobile-gate-card"><strong>请旋转手机至横屏体验</strong><p>横屏后可完整显示三路战场和触控卡牌。</p><button id="mobileEnterBtn" type="button">进入横屏模式</button></div></div>
 </div>
-<script src="./js/crown.js?v=3"></script>
+<script src="./js/crown.js?v=4"></script>
 <script src="./js/offline-rules.js?v=3"></script>
 <script src="./js/candy-field.js?v=crown3"></script>
 <script src="./js/ordinary-ai.js?v=20261128-crown2"></script>
@@ -336,7 +346,11 @@ class Game{
 
  updateAI(dt){this.aiCommander ||= new OrdinaryCommander('enemy',{units:UNIT_DATA,buffs:BUFFS,potion:POTION,burst:BURST,fxTiming:FX_TIMING,skills:rules.skills});this.aiCommander.update(this);this.aiLastDeployAt=this.aiCommander.lastDeploy;}
 
- updateHUD(){if(this.crown)$('#modeLabel').textContent=this.crown.label();
+ updateHUD(){
+  if(this.crown){
+   $('#modeLabel').textContent=this.crown.label();
+
+  }
   const pt=this.towers.player,et=this.towers.enemy;$('#playerHpFill').style.width=`${pt.hp/pt.maxHp*100}%`;$('#enemyHpFill').style.width=`${et.hp/et.maxHp*100}%`;$('#playerHpText').textContent=`${Math.ceil(pt.hp)} / ${pt.maxHp}`;$('#enemyHpText').textContent=`${Math.ceil(et.hp)} / ${et.maxHp}`;if(Number.isFinite(this.timeLeft)){const m=Math.floor(this.timeLeft/60),s=Math.floor(this.timeLeft%60);$('#timer').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;}else $('#timer').textContent='∞';$('#coinAmount').textContent=this.coins.player.toFixed(1);$('#coinFill').style.width=`${clamp(this.coins.player/20*100,0,100)}%`;
   for(const [type,d] of Object.entries(UNIT_DATA)){const el=$(`.card[data-type="${type}"]`),cd=this.cool.player[type]||0;el.classList.toggle('disabled',this.coins.player<d.cost||cd>0);el.classList.toggle('armed',this.potionArmed.player===type);el.querySelector('.cool-mask').style.height=`${cd/d.cooldown*100}%`;el.querySelector('.cool-label').textContent=cd>0?cd.toFixed(1):'';}
   this.updateTacticDom($('#potionBtn'),this.tacticCool.player.potion,POTION.cooldown,this.coins.player<POTION.cost||!!this.potionArmed.player);this.updateTacticDom($('#burstBtn'),this.tacticCool.player.burst,BURST.cooldown,this.coins.player<BURST.cost);updateSystemButtons();
@@ -488,7 +502,7 @@ $('#burstBtn').addEventListener('click',()=>{if(skipNextClick){skipNextClick=fal
 $$('.mode-option').forEach(el=>el.addEventListener('click',()=>{$$('.mode-option').forEach(x=>x.classList.remove('active'));el.classList.add('active');$$('.mode-option').forEach(x=>x.setAttribute('aria-pressed',String(x===el)));game.mode=el.dataset.mode;game.buildPaths();}));
 $('#startBtn').addEventListener('click',()=>{const value=$('#durationSelect').value;game.duration=value==='unlimited'?Infinity:Number(value);game.start();enterMobileMode()});
 $('#restartBtn').addEventListener('click',()=>{if(typeof cleanupDrag==='function')cleanupDrag();game.start();});
-function updateSystemButtons(){const paused=game.state==='paused',active=game.state==='playing'||paused;const btn=$('#pauseBtn');btn.disabled=!active;MobileEmoji.set(btn.querySelector('.btn-icon'),paused?'▶':'⏸');btn.querySelector('.btn-label').textContent=paused?'继续':'暂停';btn.title=paused?'继续对局':'暂停对局';btn.setAttribute('aria-label',paused?'继续':'暂停');$('#pauseBanner').classList.toggle('show',paused&&$('#reportOverlay').classList.contains('hidden'));}
+function updateSystemButtons(){const paused=game.state==='paused',active=game.state==='playing'||paused;game.crown?.updateBanner(active);const btn=$('#pauseBtn');btn.disabled=!active;MobileEmoji.set(btn.querySelector('.btn-icon'),paused?'▶':'⏸');btn.querySelector('.btn-label').textContent=paused?'继续':'暂停';btn.title=paused?'继续对局':'暂停对局';btn.setAttribute('aria-label',paused?'继续':'暂停');$('#pauseBanner').classList.toggle('show',paused&&$('#reportOverlay').classList.contains('hidden'));}
 function returnHome(){if(typeof cleanupDrag==='function')cleanupDrag();game.state='menu';game.pauseReasons.clear();game.accumulator=0;game.last=0;game.battleEvents=[];game.clearSelection();hideAllOverlays();$('#menuOverlay').classList.remove('hidden');audio.stopGame();updateSystemButtons();}
 function togglePause(){if(game.state==='playing'){game.setPause('manual',true);game.hint('对局已暂停');}else if(game.state==='paused'){game.setPause('suspended',false);game.setPause('manual',false);if(game.state==='playing')game.hint('对局继续');}updateSystemButtons();}
 function closeGameMenu(){ $('#topButtons').classList.remove('open');$('#menuBtn').setAttribute('aria-expanded','false'); }

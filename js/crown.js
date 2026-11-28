@@ -1,4 +1,13 @@
+const CROWN_ANNOUNCEMENTS=[
+ ['❄','敌军移动速度降低 30%','#50cbff'],
+ ['✚','己方生命回复速度 ×5','#57e798'],
+ ['»','己方移动与攻击速度提高 50%','#ffc445'],
+ ['✧','穿越中央传送门，直达敌方城门','#bc91ff'],
+ ['ϟ','敌方城堡失去 20% 最大生命','#ffe184']
+];
+const CROWN_INTRO_SECONDS=2.8;
 class CrownContest {
+ static reduceMotion=matchMedia("(prefers-reduced-motion: reduce)");
  constructor(rules) {
   this.rules=rules;
   this.progress=0;
@@ -7,6 +16,8 @@ class CrownContest {
   this.remaining=0;
   this.cooldown=0;
   this.storm=0;
+  this.intro=0;
+  this.effectIndex=-1;
   this.burst=0;
   this.contested=false;
   this.pressure=[0,0];
@@ -14,6 +25,7 @@ class CrownContest {
   this.split=0;
  }
  update(game,dt) {
+  this.intro=Math.max(0,this.intro-dt);
   this.burst=Math.max(0,this.burst-dt);
   this.storm=Math.max(0,this.storm-dt);
   if(this.remaining>0){
@@ -46,11 +58,12 @@ class CrownContest {
   this.pressure=[0,0];
   this.split=0;
   this.active=Math.floor(Math.random()*this.rules.effects.length);
-  game.hint((this.owner==='player'?'我方':'敌方')+'获得王冠 · '+this.rules.effects[this.active]);
+  this.effectIndex=this.active;
+  this.intro=CROWN_INTRO_SECONDS;
   if(this.active===4){
    const target=game.towers[this.owner==='player'?'enemy':'player'];
    game.damageTower(target,target.maxHp*this.rules.lightning);
-   this.storm=1.2;this.active=-1;this.cooldown=this.rules.cooldown;
+   this.storm=2.3;this.active=-1;this.cooldown=this.rules.cooldown;
   }else this.remaining=this.rules.duration;
  }
  attackRate(side){return this.active===2&&this.owner===side?this.rules.command:1}
@@ -69,6 +82,35 @@ class CrownContest {
   p.moveTo(-.63,.39);p.quadraticCurveTo(0,.52,.63,.39);
   this.path=p;return p;
  }
+ updateBanner(inBattle){
+  const banner=document.getElementById('crownBanner');
+  const show=inBattle&&(this.intro>0||this.remaining>0);
+  if(!show){
+   if(!banner.hidden){
+    banner.hidden=true;
+    document.getElementById('crownAnnouncement').textContent='';
+   }
+   return;
+  }
+  const team=this.owner==='player'?'蓝方 · 曙光王庭':'红方 · 暮影王庭';
+  const stage=this.intro>0?'onset':'active';
+  const effect=this.rules.effects[this.effectIndex];
+  const [icon,detail]=CROWN_ANNOUNCEMENTS[this.effectIndex];
+  if(banner.hidden||banner.dataset.effect!==String(this.effectIndex)||banner.dataset.side!==this.owner){
+   banner.dataset.effect=this.effectIndex;
+   banner.dataset.side=this.owner;
+   banner.querySelector('.crown-banner-badge').textContent=icon;
+   banner.querySelector('.crown-banner-team').textContent=team;
+   banner.querySelector('.crown-banner-name').textContent=effect;
+   banner.querySelector('.crown-banner-detail').textContent=detail;
+   document.getElementById('crownAnnouncement').textContent=team+'发动'+effect+'。'+detail;
+  }
+  banner.hidden=false;
+  if(banner.dataset.stage!==stage)banner.dataset.stage=stage;
+  const clock=banner.querySelector('.crown-banner-clock');
+  const time=this.remaining>0?Math.ceil(this.remaining)+'s':'即发';
+  if(clock.textContent!==time)clock.textContent=time;
+ }
  label(){
   if(this.storm>0)return this.rules.effects[4];
   if(this.remaining>0)return (this.owner==='player'?'我方':'敌方')+' · '+this.rules.effects[this.active]+' '+Math.ceil(this.remaining)+'s';
@@ -81,6 +123,7 @@ class CrownContest {
   const point=game.paths[1].at(.5);
   const center=CandyField.project(field,point.x,point.y);
   const size=field.rw*.73;
+  this.drawActivation(ctx,game,center,size);
   this.drawEffects(ctx,game,point,center,size);
   const locked=this.remaining>0||this.cooldown>0;
   const blueShare=locked?(this.owner==='player'?1:0):this.blueShare();
@@ -163,19 +206,58 @@ class CrownContest {
    ctx.restore();
   }
  }
+ drawActivation(ctx,game,center,size){
+  if(this.intro<=0||this.effectIndex===4)return;
+  const index=this.effectIndex, color=CROWN_ANNOUNCEMENTS[index][2];
+  const elapsed=CROWN_INTRO_SECONDS-this.intro;
+  const motion=!CrownContest.reduceMotion.matches;
+  const fade=Math.min(1,this.intro/.9);
+  const wave=motion?1-Math.exp(-elapsed*2.3):.85;
+  const reach=game.field.w*(index===3?.54:.48);
+  ctx.save();
+  const sky=ctx.createLinearGradient(0,0,0,game.field.h*.75);
+  sky.addColorStop(0,color+'72');sky.addColorStop(1,color+'00');
+  ctx.fillStyle=sky;ctx.globalAlpha=fade*.64;ctx.fillRect(0,0,game.field.w,game.field.h*.75);
+  ctx.translate(center.x,center.y);
+  ctx.strokeStyle=color;ctx.shadowColor=color;ctx.shadowBlur=size*.19;
+  for(let i=0;i<3;i++){
+   const radius=Math.max(size*.45,reach*wave-i*size*.43);
+   ctx.globalAlpha=fade*(.63-i*.14)*(1-wave*.45);
+   ctx.lineWidth=Math.max(2,size*(.105-i*.018));
+   ctx.beginPath();ctx.ellipse(0,0,radius,radius*.39,0,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.shadowBlur=0;ctx.lineWidth=Math.max(1.7,size*.045);
+  ctx.fillStyle=color;
+  for(let i=0;i<(motion?48:14);i++){
+   const angle=i*2.399;
+   const q=motion?(elapsed*.57+i*.137)%1:.68;
+   const x=Math.cos(angle)*reach*q;
+   const y=Math.sin(angle)*reach*q*.46-(index===1?q*size*.6:0);
+   const radius=size*(.075+i%4*.022);
+   ctx.globalAlpha=Math.sin(Math.PI*q)*fade*.93;
+   if(index<3)this.effectMark(ctx,x,y,radius,index);
+   else{
+    ctx.beginPath();ctx.moveTo(x,y-radius*1.6);ctx.lineTo(x+radius,y);
+    ctx.lineTo(x,y+radius*1.6);ctx.lineTo(x-radius,y);ctx.closePath();ctx.fill();
+   }
+  }
+  ctx.restore();
+ }
  drawEffects(ctx,game,point,center,size){
   if(this.active<0)return;
   const time=game.elapsed;
   const scale=size/60;
+  const emphasis=this.intro>0?1+this.intro/CROWN_INTRO_SECONDS*.8:1;
   if(this.active===3){
    const exits=game.paths.map(path=>path.at(this.owner==='player'?.97:.03));
    for(const portal of [point,...exits]){
     const p=CandyField.project(game.field,portal.x,portal.y);
-    ctx.save();ctx.translate(p.x,p.y);ctx.scale(scale,scale);
+    ctx.save();ctx.translate(p.x,p.y);ctx.scale(scale*1.45*emphasis,scale*1.45*emphasis);
     const gate=ctx.createRadialGradient(0,0,0,0,0,43);
     gate.addColorStop(0,'#391674');gate.addColorStop(.7,'#7555d8');gate.addColorStop(1,'#e8bcff');
-    ctx.scale(1,.52);ctx.fillStyle=gate;ctx.beginPath();ctx.arc(0,0,43,0,Math.PI*2);ctx.fill();
-    ctx.rotate(time*1.7);ctx.strokeStyle='#f2d4ff';ctx.lineWidth=3;
+    ctx.scale(1,.57);ctx.shadowColor='#aa65ff';ctx.shadowBlur=scale*18;ctx.fillStyle=gate;ctx.beginPath();ctx.arc(0,0,43,0,Math.PI*2);ctx.fill();
+    ctx.shadowBlur=0;ctx.strokeStyle='#d9b4ff';ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(0,0,47,0,Math.PI*2);ctx.stroke();
+    ctx.rotate(time*1.7);ctx.strokeStyle='#fff0ff';ctx.lineWidth=4;
     for(let i=0;i<3;i++){ctx.rotate(Math.PI*2/3);ctx.beginPath();ctx.arc(0,0,34,.1,1.31);ctx.stroke()}
     ctx.restore();
    }
@@ -190,21 +272,21 @@ class CrownContest {
   for(const unit of game.units){
    if(unit.dead||(this.active===0?unit.side===this.owner:unit.side!==this.owner))continue;
    const p=CandyField.project(game.field,unit.x,unit.y);
-   const r=unit.size*game.unitScale()*p.k*.52;
+   const r=unit.size*game.unitScale()*p.k*.66;
    ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle=colors[this.active];ctx.fillStyle=colors[this.active];
    ctx.globalAlpha=.76;ctx.lineWidth=Math.max(1.2,r*.14);
-   ctx.beginPath();ctx.ellipse(0,1,r*1.3,r*.49,0,0,Math.PI*2);ctx.stroke();
+   ctx.beginPath();ctx.ellipse(0,1,r*1.3*emphasis,r*.49*emphasis,0,0,Math.PI*2);ctx.stroke();
    const travel=(time+unit.id*.17)%1;
-   const badge=Math.max(4.5,r*.42), x=r*1.42, y=-r*(1.55+travel*.36);
+   const badge=Math.max(6,r*.46)*Math.sqrt(emphasis), x=r*1.42, y=-r*(1.55+travel*.36);
    ctx.globalAlpha=.93;ctx.fillStyle=['#e8f9ff','#e4ffeb','#fff1c6'][this.active];
    ctx.beginPath();ctx.arc(x,y,badge*1.35,0,Math.PI*2);ctx.fill();ctx.stroke();
    ctx.fillStyle=colors[this.active];this.effectMark(ctx,x,y,badge*.72);ctx.restore();
   }
  }
- effectMark(ctx,x,y,r){
-  if(this.active===1){ctx.fillRect(x-r,y-r*.23,r*2,r*.46);ctx.fillRect(x-r*.23,y-r,r*.46,r*2);return}
+ effectMark(ctx,x,y,r,effect=this.active){
+  if(effect===1){ctx.fillRect(x-r,y-r*.23,r*2,r*.46);ctx.fillRect(x-r*.23,y-r,r*.46,r*2);return}
   ctx.beginPath();
-  if(this.active===0){
+  if(effect===0){
    for(let i=0;i<3;i++){const a=i*Math.PI/3,dx=Math.cos(a)*r,dy=Math.sin(a)*r;ctx.moveTo(x-dx,y-dy);ctx.lineTo(x+dx,y+dy)}
   }else{
    for(let i=0;i<2;i++){const top=y+i*r*.67;ctx.moveTo(x-r,top+r*.55);ctx.lineTo(x,top-r*.18);ctx.lineTo(x+r,top+r*.55)}
@@ -212,14 +294,47 @@ class CrownContest {
   ctx.stroke();
  }
  drawStorm(ctx,game,w,h){
-  if(this.storm>0){
-   const size=game.field.rw*.73;
-   ctx.save();ctx.globalAlpha=Math.min(1,this.storm*2);ctx.fillStyle='rgba(37,25,75,.30)';ctx.fillRect(0,0,w,h);
-   ctx.strokeStyle='#d2cdfa';ctx.beginPath();for(let i=0;i<60;i++){const x=(i*137)%w,y=(i*67+game.elapsed*320)%h;ctx.moveTo(x,y);ctx.lineTo(x-3,y+10)}ctx.stroke();
-   const tower=game.towers[this.owner==='player'?'enemy':'player'];
-   const target=CandyField.project(game.field,tower.x,tower.y);
-   const x=target.x;
-   for(const [paint,width] of [['#9d61e6',9],['#ffe575',4]]){ctx.strokeStyle=paint;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x-size,0);ctx.lineTo(x+size*.3,h*.16);ctx.lineTo(x-size*.4,h*.18);ctx.lineTo(x,target.y-size*.55);ctx.stroke()}ctx.restore();
+  if(this.storm<=0)return;
+  const fade=Math.min(1,this.storm/.85);
+  const motion=!CrownContest.reduceMotion.matches;
+  const time=motion?game.elapsed:0;
+  const tower=game.towers[this.owner==='player'?'enemy':'player'];
+  const target=CandyField.project(game.field,tower.x,tower.y);
+  const size=game.field.rw*.73, hitY=target.y-size*.55;
+  ctx.save();ctx.globalAlpha=fade;
+  const skies=ctx.createLinearGradient(0,0,0,h);
+  skies.addColorStop(0,'rgba(30,16,71,.76)');skies.addColorStop(.72,'rgba(38,24,87,.45)');skies.addColorStop(1,'rgba(66,34,98,.35)');
+  ctx.fillStyle=skies;ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='#bbd9ffb8';ctx.lineWidth=Math.max(1,w/1250);ctx.beginPath();
+  for(let i=0;i<(motion?110:44);i++){
+   const x=(i*137)%w,y=(i*67+time*450)%h;
+   ctx.moveTo(x,y);ctx.lineTo(x-size*.15,y+size*.32);
   }
+  ctx.stroke();
+  const dir=this.owner==='player'?1:-1;
+  const bolt=new Path2D();
+  bolt.moveTo(target.x-size*2.3*dir,0);
+  bolt.lineTo(target.x-size*.34*dir,hitY*.30);
+  bolt.lineTo(target.x-size*.96*dir,hitY*.39);
+  bolt.lineTo(target.x+size*.55*dir,hitY*.61);
+  bolt.lineTo(target.x-size*.23*dir,hitY*.7);
+  bolt.lineTo(target.x,hitY);
+  const branch=new Path2D();
+  for(const offset of [-1,1]){
+   branch.moveTo(target.x-size*.96*dir,hitY*.39);
+   branch.lineTo(target.x+size*offset*1.7,hitY*.53);
+   branch.lineTo(target.x+size*offset*1.35,hitY*.61);
+   branch.lineTo(target.x+size*offset*2.4,hitY*.80);
+  }
+  ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.shadowColor='#bb6aff';ctx.shadowBlur=size*.54;
+  ctx.strokeStyle='#bb74ff';ctx.lineWidth=size*.25;ctx.stroke(bolt);
+  ctx.lineWidth=size*.073;ctx.stroke(branch);
+  ctx.shadowBlur=0;ctx.strokeStyle='#fff4a3';ctx.lineWidth=size*.088;ctx.stroke(bolt);
+  ctx.strokeStyle='#fffbe0';ctx.lineWidth=size*.035;ctx.stroke(bolt);
+  const impact=ctx.createRadialGradient(target.x,hitY,0,target.x,hitY,size*1.75);
+  impact.addColorStop(0,'#fff6afcf');impact.addColorStop(.39,'#eed08b63');impact.addColorStop(1,'#e589ff00');
+  ctx.fillStyle=impact;ctx.fillRect(target.x-size*1.75,hitY-size*1.75,size*3.5,size*3.5);
+  ctx.restore();
  }
 }

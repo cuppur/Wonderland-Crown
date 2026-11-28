@@ -115,6 +115,7 @@ try:
           try {Math.random=()=>.5;g.crown.update(g,12);g.elapsed=20;g.updateHUD();g.render()}
           finally{Math.random=random}}""")
         assert page.locator('#modeLabel').inner_text() == '敌方 · 王者号令 60s'
+        assert page.locator('#crownBanner').get_attribute('data-side') == 'enemy'
         page.screenshot(path=str(OUT / 'crown-red-wins-844.png'))
         for width,height in [(1920,1080),(844,390)]:
             page.set_viewport_size({'width':width,'height':height})
@@ -134,7 +135,21 @@ try:
                     g.elapsed=9.5;g.timeLeft=g.duration-g.elapsed;
                     g.updateHUD();g.render();
                   }finally{Math.random=random}}""", effect)
-                page.screenshot(path=str(OUT / f'crown-{label}-{width}.png'))
+                banner = page.locator('#crownBanner')
+                assert banner.is_visible() and banner.get_attribute('data-stage') == 'onset'
+                assert banner.get_attribute('data-side') == 'player'
+                assert banner.get_attribute('data-effect') == str(effect)
+                assert banner.locator('.crown-banner-name').inner_text() == [
+                    '永冬降临','生命复苏','王者号令','时空裂隙','雷霆裁决'][effect]
+                assert banner.locator('.crown-banner-clock').inner_text() == ('即发' if effect == 4 else '60s')
+                assert banner.evaluate("(node)=>getComputedStyle(node).pointerEvents") == 'none'
+                page.wait_for_timeout(450)
+                page.screenshot(path=str(OUT / f'crown-opening-{label}-{width}.png'))
+                page.evaluate("__balance.game.crown.update(__balance.game,3);__balance.game.updateHUD()")
+                if effect == 4:
+                    assert banner.is_hidden()
+                else:
+                    assert banner.is_visible() and banner.get_attribute('data-stage') == 'active'
         assert not report['errors'], report['errors']
         report.update(passed=True, measurements=result)
         report['checks']=['10000城墙开局与重开','狮子25/50直伤及20每秒回血','四种强化射程与体型+30%且不重复放大','强化毒15秒独立叠加','AI射程估计和数值报告同步','八单位攻击边界、鹿并行治疗、蚁群与分身、王冠争夺与冷却']

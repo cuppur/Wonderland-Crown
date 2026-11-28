@@ -99,8 +99,8 @@
       "publicPath": "js/crown.js",
       "source_reference_count": 1,
       "embedded_in_html": false,
-      "bytes": 10946,
-      "sha256": "F6D7E22D1FCE086B7054F0BBC0BF4C23E17D5F05C783618626F0E11D3A7D5F4A"
+      "bytes": 16083,
+      "sha256": "E02D93BFEB55121864E515BC8DEC008454DC021C38B0E07036235A1D892CD164"
     },
     {
       "type": "script",
