@@ -52,8 +52,8 @@
       "type": "script",
       "source": "js/ordinary-ai.js",
       "publicPath": "js/ordinary-ai.js",
-      "bytes": 9145,
-      "sha256": "89A108A63E0C9D01C624148F7DC9783B964F64AC1F7FD5D2489193C6C910C28E",
+      "bytes": 10510,
+      "sha256": "4A042CC91D655CDD0E486AA6600F01271D965034EA20F36D6275052563A6674F",
       "source_reference_count": 1,
       "embedded_in_html": false
     },
@@ -99,8 +99,8 @@
       "publicPath": "js/crown.js",
       "source_reference_count": 1,
       "embedded_in_html": false,
-      "bytes": 6320,
-      "sha256": "1A901FAE6A8D550016533B3A8394E97AF89EC3819EDBEDCDC85DBCB33C92E277"
+      "bytes": 10004,
+      "sha256": "D9D501F2893C6180D5C1A36304DBEA4C3AC1C83E4D700F6973BFD44FEC51F9F5"
     },
     {
       "type": "script",
@@ -108,8 +108,8 @@
       "publicPath": "js/offline-rules.js",
       "source_reference_count": 1,
       "embedded_in_html": false,
-      "bytes": 3192,
-      "sha256": "9B96A62924F221F9B6A0C95022D9E5C7D3E706AA2E7E810204FF58DC4823869F"
+      "bytes": 3183,
+      "sha256": "2DD538935EB1DCF0F940093F9CED2FA15FB7F0D8AE43E5EB6F07067CB17599EB"
     },
     {
       "type": "rules",
@@ -117,8 +117,8 @@
       "publicPath": "assets/data/game-rules.json",
       "source_reference_count": 1,
       "embedded_in_html": false,
-      "bytes": 4941,
-      "sha256": "91E029F789728037894D2F2F1077B183DB9AAE9B790DB73562BDF46C3F8FBEA8"
+      "bytes": 4924,
+      "sha256": "354E05F4AD1765DBEBBC66B7CA099707AB61E5D0EF79B5B966B2A87E95A0D5A4"
     }
   ],
   "fonts": [

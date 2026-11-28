@@ -55,7 +55,7 @@ try:
     for(const name of Object.keys(methods))g[name]=methods[name];
     const a=g.towers[newSide].hp,b=g.towers[oldSide].hp,history=g.spawnHistory.filter(u=>u.side===newSide);if(history.some(u=>u.at<3)||history.some((u,i)=>i&&u.at-history[i-1].at<2))throw Error('AI deployment timing violated');
     for(const side of ['player','enemy']){const spend=actions.filter(a=>a.side===side).reduce((n,a)=>n+a.spent,0);if(Math.abs(g.coins[side]-(15+g.elapsed-spend))>1e-6)throw Error('unequal economy')}
-    out.push({mode,newSide,seed,result:a>b?'win':a<b?'loss':'draw',newHp:a,oldHp:b,elapsed:g.elapsed,newDeploys:history.length,oldDeploys:g.spawnHistory.length-history.length,burstUses:g.burstUses});
+    out.push({mode,newSide,seed,result:a>b?'win':a<b?'loss':'draw',newHp:a,oldHp:b,elapsed:g.elapsed,newDeploys:history.length,unitTypes:history.map(u=>u.type),oldDeploys:g.spawnHistory.length-history.length,burstUses:g.burstUses});
    }return out}finally{Math.random=random;g.updateAI=realUpdate;g.updateHUD=realHUD;g.end=realEnd}
   }""")
   report['matches']=matches;wins=sum(m['result']=='win' for m in matches);losses=sum(m['result']=='loss' for m in matches)
@@ -63,6 +63,11 @@ try:
   assert wins>losses, 'New strategy must outperform the old AI in the fixed mirrored sample'
   passed(f'交汇战线、双方位置、十六随机种子对照实战：新 AI {wins} 胜 / {losses} 负 / {len(matches)-wins-losses} 平')
   passed('全部对照对局金币收支一致，没有额外收入、越过冷却或抢跑部署')
+  from collections import Counter
+  deployed=Counter(unit for match in matches for unit in match['unitTypes'])
+  assert all(deployed[unit]>0 for unit in ('deer','gorilla','ant','fox')),deployed
+  report['deploymentsByType']=dict(deployed)
+  passed(f'四张新卡均在完整对局出场 {dict(deployed)}')
   assert not errors,errors;browser.close()
 finally:
  report.update(checks=checks,errors=errors);(OUT/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8');server.shutdown();server.server_close()

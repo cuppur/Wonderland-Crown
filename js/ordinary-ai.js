@@ -3,7 +3,7 @@
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 class OrdinaryCommander {
- constructor(side,rules){this.side=side;this.rules=rules;this.nextThink=0;this.lastDeploy=-Infinity;this.wave=null;this.phase='opening';}
+ constructor(side,rules){this.side=side;this.rules=rules;this.nextThink=0;this.lastDeploy=-Infinity;this.wave=null;this.phase='opening';this.unitUses={};}
  progress(u){return this.side==='player'?u.t:1-u.t;}
  stats(type,buffed=false){
   const d=this.rules.units[type],b=buffed?this.rules.buffs[type]:{};
@@ -37,6 +37,13 @@ class OrdinaryCommander {
  }
  matchup(type,buffed,lane){
   const u=this.stats(type,buffed),enemies=lane.frontGroup;
+  if(type==='ant'){
+   const count=buffed?(u.buff.count??10):(this.rules.skills?.ant?.count??5);
+   const splash=enemies.some(enemy=>this.rules.units[enemy.type]?.aoe);
+   // A single deployment buys a group. Account for local crowding and splash losses.
+   const attackers=count*(splash?.34:.76);
+   u.attack*=attackers;u.hp*=attackers;u.regen*=attackers;
+  }
   if(!enemies.length)return this.power(u)+(type==='lion'?.3:0)+(type==='snake'?.1:0);
   const front=enemies[0],aoe=type==='dragon'||type==='elephant';
   const packed=enemies.filter(v=>Math.abs(this.progress(v)-this.progress(front))*1070<=u.range*1.15).length;
@@ -49,14 +56,35 @@ class OrdinaryCommander {
   const latePenalty=meet>lane.eta+1?(meet-lane.eta)*.6:0;
   return clamp((survive+reachAdvantage)/Math.max(1,killTime),0,5)+this.power(u)*.24+(aoe&&packed>1?.35:0)-latePenalty;
  }
- choose(game,lane,{buff=false,rush=false,tank=false}={}){
+ roleBonus(type,buffed,lane){
+  const skill=this.rules.skills?.[type],buff=this.rules.buffs[type],allies=lane.ours,enemies=lane.frontGroup;
+  if(type==='deer'){
+   const patients=allies.filter(u=>u.type!=='deer'&&(u.hp>=400||u.maxHp>=600));
+   if(!patients.length||allies.some(u=>u.type==='deer'))return -.8;
+   return 1.5+Math.min(1,patients.reduce((missing,u)=>missing+(u.maxHp-u.hp),0)/350);
+  }
+  if(type==='gorilla')return enemies.length===1?1.1:enemies.length>2?-.6:.7;
+  if(type==='ant'){
+   const splash=enemies.some(u=>this.rules.units[u.type]?.aoe);
+   const count=buffed?(buff.count??10):(skill?.count??5);
+   return splash?-2:(enemies.length===1?1.4:.65)*count/5;
+  }
+  if(type==='fox'){
+   const backline=enemies.some(u=>u.type==='deer'||u.type==='dragon')||enemies.length>1;
+   return backline?(buffed?1.85:1.2):.45;
+  }
+  return 0;
+ }
+ choose(game,lane,{buff=false,rush=false,tank=false,exclude=null,support=false}={}){
   const cool=game.cool[this.side],armed=game.potionArmed[this.side];let best=null;
   for(const type of Object.keys(this.rules.units)){
-   if(cool[type]>0||(armed&&armed!==type))continue;
+   if(type===exclude||cool[type]>0||(armed&&armed!==type))continue;
    const enhanced=armed===type||buff,cost=this.rules.units[type].cost+(buff&&!armed?this.rules.potion.cost:0);
    if(game.coins[this.side]+1e-9<cost)continue;
-   let score=this.matchup(type,enhanced,lane);
-   if(rush)score+=this.stats(type,enhanced).speed/40;
+   let score=this.matchup(type,enhanced,lane)+this.roleBonus(type,enhanced,lane);
+   if(support&&type==='deer'&&lane.ours.some(u=>u.type!=='deer'&&u.maxHp>=600))score+=1.1;
+   if(!rush)score+=.24/((this.unitUses[type]||0)+1);
+   if(rush)score+=this.stats(type,enhanced).speed/20;
    if(tank)score+=this.stats(type,enhanced).hp/900;
    if(lane.ours.some(u=>u.type==='elephant'&&this.progress(u)<.7)&&type==='dragon')score+=.7;
    if(lane.ours.some(u=>u.type==='dragon'&&this.progress(u)<.7)&&type==='elephant')score+=.5;
@@ -90,6 +118,7 @@ class OrdinaryCommander {
   if(!pick||game.elapsed<3||game.elapsed-this.lastDeploy<2)return false;
   if(pick.buff&&!game.armPotion(this.side,pick.type))return false;
   if(!game.deploy(this.side,pick.type,lane))return false;
+  this.unitUses[pick.type]=(this.unitUses[pick.type]||0)+1;
   this.lastDeploy=game.elapsed;return true;
  }
  update(game){
@@ -117,9 +146,9 @@ class OrdinaryCommander {
   if(this.wave){
    if(game.elapsed>this.wave.expires){this.wave=null;}
    else{
-    const lane=lanes[this.wave.lane],available=this.wave.follow.filter(k=>game.cool[this.side][k]<=0);
-    const type=available[0];
-    if(type&&coins>=10){this.phase='wave-support';if(this.deploy(game,lane.lane,{type,buff:false})){this.wave=null;}return;}
+    const lane=lanes[this.wave.lane];
+    const pick=this.choose(game,lane,{support:true,exclude:this.wave.front});
+    if(pick){this.phase='wave-support';if(this.deploy(game,lane.lane,pick))this.wave=null;return;}
     this.phase='save-support';return;
    }
   }
@@ -135,7 +164,7 @@ class OrdinaryCommander {
   const enhanced=canBuff&&coins>=25,front=this.choose(game,lane,{buff:enhanced,tank:true});
   this.phase='wave-front';
   if(this.deploy(game,lane.lane,front)){
-   this.wave={lane:lane.lane,expires:game.elapsed+12,follow:front.type==='dragon'?['elephant','lion','snake']:['dragon','snake','lion','elephant'].filter(k=>k!==front.type)};
+   this.wave={lane:lane.lane,expires:game.elapsed+12,front:front.type};
   }
  }
 }

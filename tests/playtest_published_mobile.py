@@ -76,8 +76,8 @@ try:
                 game.locator(f'[data-mode="{mode}"]').click()
                 game.locator('#startBtn').click()
                 game.locator('#menuOverlay').wait_for(state='hidden')
-                assert game.locator('#playerHpText').inner_text() == '5000 / 5000'
-                assert game.locator('#enemyHpText').inner_text() == '5000 / 5000'
+                assert game.locator('#playerHpText').inner_text() == '10000 / 10000'
+                assert game.locator('#enemyHpText').inner_text() == '10000 / 10000'
                 lion_title = game.locator('[data-type="lion"]').get_attribute('title')
                 assert '攻击 25' in lion_title and '回复 20/秒' in lion_title
                 clusters = frame.evaluate("()=>CandyField.meadowLayout(CandyField.buildGeometry(innerWidth,innerHeight,'"+mode+"')).length")
@@ -95,7 +95,7 @@ try:
                 point = frame.evaluate("()=>{const f=CandyField.buildGeometry(innerWidth,innerHeight,'"+mode+"'),p=f.paths[1].at(.75);return CandyField.project(f,p.x,p.y);}")
                 game.locator('#gameCanvas').click(position={'x':point['x'],'y':point['y']})
                 # The public UI refreshes the cooldown on the next animation frame.
-                frame.wait_for_function("Number(document.querySelector('[data-type=\"snake\"] .cool-label').textContent)>0", timeout=5000)
+                frame.wait_for_function("Number(document.querySelector('[data-type=\"snake\"] .cool-label').textContent)>0", timeout=10000)
                 assert float(game.locator('[data-type="snake"] .cool-label').inner_text()) > 0
                 png = page.screenshot(path=str(OUT / f'{name}-{mode}.png'))
                 cream = visible_field(png)

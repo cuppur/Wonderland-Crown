@@ -16,7 +16,7 @@ STYLE = ROOT / "css" / "style.css"
 TABLE_DIR = ROOT / "单位属性表"
 EXPECTED_TABLE = "20261128.xlsx"
 EXPECTED_TABLE_SHA256 = {
-    "B096B6142250A0E46420549715F8292310A58A9E69842695B7D7DF70724BBCDD",
+    "D2C30F3DF2A78DC3BFC1B1AFD0BF43348F91348514B6BED656A74D8B32502AB4",
 }
 
 
@@ -62,6 +62,8 @@ import json
 rules = json.loads((ROOT / "assets/data/game-rules.json").read_text(encoding="utf-8"))
 offline = (ROOT / "js/offline-rules.js").read_text(encoding="utf-8").split("window.offlineGameRules = ")[1]
 assert rules == json.loads(offline.strip().removesuffix(";")), "Run python tools/sync_offline_rules.py"
+assert rules["wall"] == 10000 and rules["units"]["deer"]["range"] == 150 and rules["skills"]["deer"]["heal"] == 30
+assert "count" not in rules["buffs"]["fox"] and rules["buffs"]["fox"]["firstHit"] == 6
 assert len(rules["units"]) == 8 and rules["units"].keys() == rules["buffs"].keys()
 assert 'data-mode="straight"' not in html_source and 'data-mode="cross"' in html_source
 assert [d["regen"] for d in rules["units"].values()] == [10,20,30,20,10,20,10,15]

@@ -65,12 +65,12 @@
       "hp": 600,
       "attack": 10,
       "speed": 70,
-      "range": 120,
+      "range": 150,
       "interval": 1,
       "regen": 10,
       "size": 26,
       "role": "牧师",
-      "special": "同时普攻与治疗，每秒治疗50生命",
+      "special": "同时普攻与治疗，每秒治疗30生命",
       "cost": 10,
       "cooldown": 5,
       "aoe": false
@@ -186,7 +186,6 @@
       "speed": 1.4,
       "attackSpeed": 1.4,
       "regen": 1,
-      "count": 2,
       "firstHit": 6
     }
   },
@@ -207,7 +206,7 @@
       "duration": 3
     },
     "deer": {
-      "heal": 50
+      "heal": 30
     },
     "gorilla": {
       "rage": 1
@@ -241,7 +240,7 @@
   },
   "coins": 15,
   "income": 1,
-  "wall": 5000,
+  "wall": 10000,
   "crown": {
     "rate": 5,
     "antWeight": 0.2,

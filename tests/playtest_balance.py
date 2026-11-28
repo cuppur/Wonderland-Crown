@@ -49,7 +49,7 @@ try:
           }}}
           g.start();return {rangeHits,towers,normalHit,regen,enhancedHit,enhanced,poisons,aiRanges,restartHp:g.towers.player.hp,report:document.querySelector('#reportBody').textContent};
         }""")
-        assert result['towers'] == [[5000,5000],[5000,5000]] and result['restartHp']==5000
+        assert result['towers'] == [[10000,10000],[10000,10000]] and result['restartHp']==10000
         assert (result['normalHit'],result['enhancedHit'],result['regen']) == (25,50,20)
         for t, r in {'snake':40,'lion':50,'elephant':60,'dragon':80}.items():
             u=result['enhanced'][t]
@@ -68,10 +68,18 @@ try:
           check(g.units.length===10 && g.units.every(u=>u.buffed),'enhanced swarm');
           g.start();const deer=unit('player','deer',.5), ally=unit('player','lion',.5), enemy=unit('enemy','lion',.51);
           ally.hp=100;enemy.attackClock=10;deer.attackClock=0;ally.attackClock=10;g.units=[deer,ally,enemy];g.updateUnits(0);
-          check(ally.hp===150 && enemy.hp===690,'parallel healing and attack');
+          check(ally.hp===130 && enemy.hp===690,'parallel healing and attack');
           g.start();const fox=unit('player','fox',.5), target=unit('enemy','lion',.51);
           g.units=[fox,target];g.updateUnits(0);check(g.units.length===3 && g.units[2].foxRest===5,'clone inherits lockout');
           g.units=[fox,g.units[2]];g.updateUnits(5);check(g.units.every(u=>u.foxRest===0),'independent disengagement');
+          g.start();const enhancedFox=unit('player','fox',.5);
+          g.buffUnit(enhancedFox);g.units=[enhancedFox,unit('enemy','lion',.51)];g.updateUnits(0);
+          check(g.units.length===3 && g.units[2].buffed && g.units[2].firstHit===6,'enhanced fox keeps one clone with sixfold first hit');
+          g.start();check(g.crown.label()==='王冠待争夺'&&g.crown.split===0,'neutral first frame');
+          g.units=[unit('enemy','lion',.4)];g.crown.update(g,2);
+          check(g.crown.progress===-10&&g.crown.split===0,'single-color first claim');
+          g.units.push(unit('player','lion',.6));g.crown.update(g,.45);
+          check(g.crown.progress===-10&&g.crown.split===1,'sustained two-color contest');
           g.start();g.units=[unit('player','lion',.6),unit('enemy','lion',.4)];g.crown.update(g,1);
           check(g.crown.progress===0,'equal pressure');g.units.push(unit('player','ant',.6));g.crown.update(g,1);
           check(Math.abs(g.crown.progress-1)<1e-8,'ant pressure');
@@ -80,7 +88,14 @@ try:
             g.start();g.units=[unit('player','lion',.6)];Math.random=()=>(effect+.5)/5;
             g.crown.progress=99;g.crown.update(g,1);
             check(g.crown.owner==='player' && g.crown.progress===0,'shared award');
-            if(effect===4)check(g.towers.enemy.hp===4000 && g.crown.cooldown===30,'single lightning');
+            if(effect===0)check(g.crown.moveRate('enemy')===.7&&g.crown.moveRate('player')===1,'frost slows the opposing side only');
+            if(effect===1)check(g.crown.regenRate('player')===5&&g.crown.regenRate('enemy')===1,'renewal boosts the winner only');
+            if(effect===2)check(g.crown.moveRate('player')===1.5&&g.crown.attackRate('player')===1.5,'command boosts move and attack');
+            if(effect===3){
+              const worker=unit('player','lion',.499);g.moveUnit(worker,1/60);g.moveUnit(worker,1/60);
+              check(worker.t>=.97,'portal teleports crossing allies to the opposing gate');
+            }
+            if(effect===4)check(g.towers.enemy.hp===8000 && g.crown.cooldown===30,'single lightning');
             else {check(g.crown.remaining===60,'effect duration');g.crown.update(g,60);check(g.crown.cooldown===30,'rest');}
             g.crown.update(g,30);g.crown.update(g,1);check(g.crown.progress===5,'contest resumes');
           }} finally {Math.random=random}
@@ -97,9 +112,15 @@ try:
           finally{Math.random=random}}""")
         assert page.locator('#modeLabel').inner_text() == '敌方 · 王者号令 60s'
         page.screenshot(path=str(OUT / 'crown-red-wins-844.png'))
+        for effect, label in enumerate(["frost", "renewal", "command", "portal", "lightning"]):
+            page.evaluate("""effect=>{const g=__balance.game,random=Math.random;
+              try {g.start();g.units=[g.createUnit('player','lion',1,.64),g.createUnit('enemy','dragon',1,.41)];
+                g.crown.progress=100;Math.random=()=>(effect+.5)/5;g.crown.update(g,0);g.elapsed=1;g.updateHUD();g.render()}
+              finally {Math.random=random}}""", effect)
+            page.screenshot(path=str(OUT / f'crown-{label}-844.png'))
         assert not report['errors'], report['errors']
         report.update(passed=True, measurements=result)
-        report['checks']=['5000城墙开局与重开','狮子25/50直伤及20每秒回血','四种强化射程与体型+30%且不重复放大','强化毒15秒独立叠加','AI射程估计和数值报告同步','八单位攻击边界、鹿并行治疗、蚁群与分身、王冠争夺与冷却']
+        report['checks']=['10000城墙开局与重开','狮子25/50直伤及20每秒回血','四种强化射程与体型+30%且不重复放大','强化毒15秒独立叠加','AI射程估计和数值报告同步','八单位攻击边界、鹿并行治疗、蚁群与分身、王冠争夺与冷却']
         for label in report['checks']: print('[PASS] '+label, flush=True)
         browser.close()
 finally:
