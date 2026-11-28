@@ -57,7 +57,8 @@ with sync_playwright() as pw:
     def fresh(mode="cross", duration="300"):
         page.goto(URL)
         page.locator(f'[data-mode="{mode}"]').click()
-        page.locator("#durationSelect").select_option(duration)
+        page.locator(f'.duration-options label:has(input[value="{duration}"]) .duration-card').click()
+        assert page.locator('input[name="duration"]:checked').input_value() == duration
         page.locator("#startBtn").click()
 
     def point(lane=1, t=.82, offroad=False):

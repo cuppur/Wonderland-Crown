@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>奇境王冠</title>
 <!-- UI decision: pastel fairy-tale HUD with cards/coins below, tactics at lower left, and all controls outside the road-safe battle zone. -->
-<link rel="stylesheet" href="./css/style.css?v=crown4" />
+<link rel="stylesheet" href="./css/style.css?v=duration-cards" />
 <link rel="preload" as="image" href="./assets/emoji/mobile-emoji-atlas.png?v=20261128-phone2" />
 </head>
 <body>
@@ -70,7 +70,15 @@
         <div class="mode-grid">
           <div class="mode-option active" data-mode="cross" role="button" tabindex="0" aria-pressed="true"><canvas class="map-thumb" width="320" height="180" aria-hidden="true"></canvas><b>交汇战线</b><span>越过中线积攒能量，争夺中央王冠</span></div>
         </div>
-        <div class="menu-row"><label>单局时长</label><select id="durationSelect"><option value="180">3 分钟</option><option value="240">4 分钟</option><option value="300" selected>5 分钟</option><option value="unlimited">无限制</option></select></div>
+        <fieldset class="duration-picker">
+          <legend>单局时长</legend>
+          <div class="duration-options">
+            <label><input type="radio" name="duration" value="180"><span class="duration-card"><b>3</b><span>分钟</span></span></label>
+            <label><input type="radio" name="duration" value="240"><span class="duration-card"><b>4</b><span>分钟</span></span></label>
+            <label><input type="radio" name="duration" value="300" checked><span class="duration-card"><b>5</b><span>分钟</span></span></label>
+            <label><input type="radio" name="duration" value="unlimited"><span class="duration-card"><b aria-hidden="true">∞</b><span>无限制</span></span></label>
+          </div>
+        </fieldset>
         <div class="menu-row"><button id="startBtn" disabled class="primary">进入战场</button><button id="menuReportBtn" class="secondary">查看单位成本价值</button></div>
         <div class="tips">操作：按住卡牌拖到任意道路位置部署，也保留“点击卡牌→点击道路”。魔力药水要拖到一张卡牌上，强化该卡牌下一次部署的单位；爆裂炮阵可点击或拖到目标道路。<br>越过中线可为己方染亮王冠。双方贡献相抵，冠线全蓝或全红时，获胜方随机获得一种王冠效果。</div>
         <div class="menu-version">2026.11.28 · 王冠争夺</div>
@@ -500,7 +508,7 @@ $('#potionBtn').addEventListener('click',()=>{if(skipNextClick){skipNextClick=fa
 $('#burstBtn').addEventListener('pointerdown',e=>queueDrag(e,'burst',null,'💥'));
 $('#burstBtn').addEventListener('click',()=>{if(skipNextClick){skipNextClick=false;return;}if(game.state==='playing')game.select('burst')});
 $$('.mode-option').forEach(el=>el.addEventListener('click',()=>{$$('.mode-option').forEach(x=>x.classList.remove('active'));el.classList.add('active');$$('.mode-option').forEach(x=>x.setAttribute('aria-pressed',String(x===el)));game.mode=el.dataset.mode;game.buildPaths();}));
-$('#startBtn').addEventListener('click',()=>{const value=$('#durationSelect').value;game.duration=value==='unlimited'?Infinity:Number(value);game.start();enterMobileMode()});
+$('#startBtn').addEventListener('click',()=>{const value=$('input[name=duration]:checked').value;game.duration=value==='unlimited'?Infinity:Number(value);game.start();enterMobileMode()});
 $('#restartBtn').addEventListener('click',()=>{if(typeof cleanupDrag==='function')cleanupDrag();game.start();});
 function updateSystemButtons(){const paused=game.state==='paused',active=game.state==='playing'||paused;game.crown?.updateBanner(active);const btn=$('#pauseBtn');btn.disabled=!active;MobileEmoji.set(btn.querySelector('.btn-icon'),paused?'▶':'⏸');btn.querySelector('.btn-label').textContent=paused?'继续':'暂停';btn.title=paused?'继续对局':'暂停对局';btn.setAttribute('aria-label',paused?'继续':'暂停');$('#pauseBanner').classList.toggle('show',paused&&$('#reportOverlay').classList.contains('hidden'));}
 function returnHome(){if(typeof cleanupDrag==='function')cleanupDrag();game.state='menu';game.pauseReasons.clear();game.accumulator=0;game.last=0;game.battleEvents=[];game.clearSelection();hideAllOverlays();$('#menuOverlay').classList.remove('hidden');audio.stopGame();updateSystemButtons();}

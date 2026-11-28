@@ -1,9 +1,10 @@
-param(
+﻿param(
     [string]$Sdk = $env:ANDROID_SDK_ROOT,
     [string]$AdbDevice = '',
     [int]$VersionCode = 20261025,
     [string]$VersionName = '2026.10.25',
-    [string]$SigningKey = ''
+    [string]$SigningKey = '',
+    [switch]$ParallelEdition
 )
 
 $ErrorActionPreference = 'Stop'
@@ -23,7 +24,10 @@ foreach ($required in @($aapt2, $androidJar, $jarTool, $keytool)) {
     if (-not (Test-Path -LiteralPath $required)) { throw "Required Android build tool is missing: $required" }
 }
 
-$build = [System.IO.Path]::GetFullPath((Join-Path $env:TEMP 'wonderland-crown-mobile-build'))
+$packageId = if ($ParallelEdition) { 'com.qijingwangguan.mobile2' } else { 'com.qijingwangguan.mobile' }
+$apkName = if ($ParallelEdition) { 'WonderlandCrown-2.apk' } else { 'WonderlandCrown.apk' }
+$buildFolder = if ($ParallelEdition) { 'wonderland-crown-mobile2-build' } else { 'wonderland-crown-mobile-build' }
+$build = [System.IO.Path]::GetFullPath((Join-Path $env:TEMP $buildFolder))
 function Assert-BuildPath([string]$Target) {
     $absolute = [System.IO.Path]::GetFullPath($Target)
     if ($absolute -ne $build -and -not $absolute.StartsWith($build + [System.IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase)) {
@@ -40,6 +44,13 @@ $outDir = Join-Path $projectRoot 'output/android'
 if (Test-Path -LiteralPath $build) { Assert-BuildPath $build; Remove-Item -LiteralPath $build -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $build, $source, $outDir | Out-Null
 Copy-Item -LiteralPath (Join-Path $appRoot 'app/src/main/AndroidManifest.xml') -Destination $source -Force
+if ($ParallelEdition) {
+    [xml]$manifestXml = Get-Content -LiteralPath $manifest -Raw -Encoding UTF8
+    $androidNamespace = 'http://schemas.android.com/apk/res/android'
+    $manifestXml.manifest.application.SetAttribute('label', $androidNamespace, '奇境王冠-2')
+    $manifestXml.manifest.application.activity.SetAttribute('name', $androidNamespace, 'com.qijingwangguan.mobile.MainActivity')
+    $manifestXml.Save($manifest)
+}
 Copy-Item -LiteralPath (Join-Path $appRoot 'app/src/main/java') -Destination $source -Recurse -Force
 Copy-Item -LiteralPath (Join-Path $appRoot 'app/src/main/res') -Destination $source -Recurse -Force
 $gameAssets = Join-Path $build 'assets/game'
@@ -58,8 +69,8 @@ $dexDir = Join-Path $build 'dex'
 $unsigned = Join-Path $build 'app-final-unsigned.apk'
 $aligned = Join-Path $build 'app-aligned.apk'
 $keystore = if ($SigningKey) { [System.IO.Path]::GetFullPath($SigningKey) } else { Join-Path $appRoot 'wonderland-crown-debug.keystore' }
-$finalApk = Join-Path $build 'WonderlandCrown.apk'
-$deliverable = Join-Path $outDir 'WonderlandCrown.apk'
+$finalApk = Join-Path $build $apkName
+$deliverable = Join-Path $outDir $apkName
 foreach ($path in @($generated, $classes, $dexDir)) {
     if (Test-Path -LiteralPath $path) { Assert-BuildPath $path; Remove-Item -LiteralPath $path -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $path | Out-Null
@@ -67,7 +78,7 @@ foreach ($path in @($generated, $classes, $dexDir)) {
 
 & $aapt2 compile --dir $res -o $compiledResources
 if ($LASTEXITCODE -ne 0) { throw "aapt2 resource compile failed ($LASTEXITCODE)" }
-& $aapt2 link -o $aaptApk -I $androidJar --manifest $manifest --rename-manifest-package com.qijingwangguan.mobile --min-sdk-version 23 --target-sdk-version 35 --version-code $VersionCode --version-name $VersionName --java $generated -R $compiledResources --auto-add-overlay
+& $aapt2 link -o $aaptApk -I $androidJar --manifest $manifest --rename-manifest-package $packageId --min-sdk-version 23 --target-sdk-version 35 --version-code $VersionCode --version-name $VersionName --java $generated -R $compiledResources --auto-add-overlay
 if ($LASTEXITCODE -ne 0) { throw "aapt2 resource link failed ($LASTEXITCODE)" }
 
 & $javac -encoding UTF-8 -source 8 -target 8 -Xlint:-options -Xlint:-deprecation -bootclasspath $androidJar -d $classes $activitySource (Join-Path $generated 'com/qijingwangguan/mobile/R.java')
@@ -92,14 +103,21 @@ if ($LASTEXITCODE -ne 0) { throw "APK signing failed ($LASTEXITCODE)" }
 & (Join-Path $buildTools 'apksigner.bat') verify --verbose $finalApk
 if ($LASTEXITCODE -ne 0) { throw "APK signature verification failed ($LASTEXITCODE)" }
 Write-Host "Built APK: $finalApk"
-Write-Host "Package: com.qijingwangguan.mobile"
-Write-Host "The existing com.qijingwangguan.game package is untouched."
+Write-Host "Package: $packageId"
 Copy-Item -LiteralPath $finalApk -Destination $deliverable -Force
 Write-Host "Copied APK to: $deliverable"
 
 if ($AdbDevice) {
     $adb = Join-Path $Sdk 'platform-tools/adb.exe'
     if (-not (Test-Path -LiteralPath $adb)) { throw "ADB was not found: $adb" }
+    if ($ParallelEdition) {
+        $installed = & $adb -s $AdbDevice shell pm list packages $packageId
+        if ($LASTEXITCODE -ne 0) { throw 'Could not query packages on the selected device.' }
+        if ($installed -contains "package:$packageId") { throw "The separate package $packageId already exists. Refusing to replace it." }
+        & $adb -s $AdbDevice install $finalApk
+        if ($LASTEXITCODE -ne 0) { throw "Installing the separate APK failed ($LASTEXITCODE)" }
+        return
+    }
     $installed = & $adb -s $AdbDevice shell pm list packages com.qijingwangguan.game
     if (-not ($installed -match 'package:com\.qijingwangguan\.game')) {
         throw 'Safety check failed: the existing Wonderland Crown app was not found; refusing installation.'
