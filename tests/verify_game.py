@@ -16,7 +16,7 @@ STYLE = ROOT / "css" / "style.css"
 TABLE_DIR = ROOT / "单位属性表"
 EXPECTED_TABLE = "20261128.xlsx"
 EXPECTED_TABLE_SHA256 = {
-    "D2C30F3DF2A78DC3BFC1B1AFD0BF43348F91348514B6BED656A74D8B32502AB4",
+    "B9292621F83317C0A59D46F9C405E6859A680D3347A070CF721546E2CB526C56",
 }
 
 
@@ -62,7 +62,9 @@ import json
 rules = json.loads((ROOT / "assets/data/game-rules.json").read_text(encoding="utf-8"))
 offline = (ROOT / "js/offline-rules.js").read_text(encoding="utf-8").split("window.offlineGameRules = ")[1]
 assert rules == json.loads(offline.strip().removesuffix(";")), "Run python tools/sync_offline_rules.py"
-assert rules["wall"] == 10000 and rules["units"]["deer"]["range"] == 150 and rules["skills"]["deer"]["heal"] == 30
+assert rules["wall"] == 10000 and rules["units"]["deer"]["range"] == 150 and rules["skills"]["deer"]["heal"] == 40
+assert rules["buffs"]["deer"]["groupHeal"] and rules["guard"]["damage"] == 200
+assert "广场花砖" not in (ROOT / "js/candy-field.js").read_text(encoding="utf-8")
 assert "count" not in rules["buffs"]["fox"] and rules["buffs"]["fox"]["firstHit"] == 6
 assert len(rules["units"]) == 8 and rules["units"].keys() == rules["buffs"].keys()
 assert 'data-mode="straight"' not in html_source and 'data-mode="cross"' in html_source

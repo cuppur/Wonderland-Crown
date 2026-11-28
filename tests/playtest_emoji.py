@@ -54,12 +54,12 @@ try:
                         ctx.fillText=function(text,...args){if(/[🐍🦁🐘🐉👑💢🔥⚔]/u.test(text))nativeEmoji++;return native.call(this,text,...args);};
                         ctx.drawImage=function(image,...args){if(image.src?.includes('mobile-emoji-atlas.png'))spriteDraws++;return draw.call(this,image,...args);};
                         g.units=[];
-                        for(const side of ['player','enemy'])for(const [i,type] of ['snake','lion','elephant','dragon'].entries()){
+                        for(const side of ['player','enemy'])for(const [i,type] of ['snake','lion','elephant','dragon','deer','gorilla','ant','fox'].entries()){
                             const u=g.createUnit(side,type,i%3,side==='player'?.27+i*.035:.73-i*.035);
                             g.moveUnit(u,1/60);u.bob=0;u.heavyReady=type==='elephant';u.buffed=type==='lion';g.units.push(u);
                         }
                         const directions=[],render=g.drawUnit;
-                        g.drawUnit=function(u){const drawSprite=MobileEmoji.draw;MobileEmoji.draw=function(c,icon,...args){if(icon===({snake:'🐍',lion:'🦁',elephant:'🐘',dragon:'🐉'})[u.type])directions.push(c.getTransform().a*Math.cos(u.facing)<0);return drawSprite(c,icon,...args);};try{render.call(this,u);}finally{MobileEmoji.draw=drawSprite;}};
+                        g.drawUnit=function(u){const drawSprite=MobileEmoji.draw;MobileEmoji.draw=function(c,icon,...args){if(icon===({snake:'🐍',lion:'🦁',elephant:'🐘',dragon:'🐉',deer:'🦌',gorilla:'🦍',ant:'🐜',fox:'🦊'})[u.type])directions.push((u.type==='lion'||u.type==='fox' ? c.getTransform().b : -c.getTransform().a)*Math.cos(u.facing)>0);return drawSprite(c,icon,...args);};try{render.call(this,u);}finally{MobileEmoji.draw=drawSprite;}};
                         g.render();g.drawUnit=render;ctx.fillText=native;ctx.drawImage=draw;
                         const c=document.createElement('canvas');c.width=c.height=256;const p=c.getContext('2d');p.font='192px sans-serif';
                         const glyphs=symbols.map(icon=>{p.clearRect(0,0,256,256);MobileEmoji.draw(p,icon,128,128);const rgba=p.getImageData(0,0,256,256).data;let ink=0,color=0,hash=2166136261;for(let i=0;i<rgba.length;i+=4){const solid=rgba[i+3]>=128?1:0;ink+=solid;if(solid&&Math.max(...rgba.slice(i,i+3))-Math.min(...rgba.slice(i,i+3))>20)color++;hash=Math.imul(hash^solid,16777619);}return {icon,ink,color,alphaHash:hash>>>0};});
@@ -68,7 +68,7 @@ try:
                         return {nativeEmoji,spriteDraws,directions,glyphs,cards,coinFits:coin.right<=box.right,coinBounds:[coin.x,coin.width,box.x,box.width],coinFont:getComputedStyle(document.querySelector('#coinText')).fontSize};
                     }''',{'mode':mode,'symbols':META['symbols']})
                     assert result['nativeEmoji']==0 and result['spriteDraws']>=10,result
-                    assert len(result['directions'])==8 and all(result['directions']),result['directions']
+                    assert len(result['directions'])==16 and all(result['directions']),result['directions']
                     assert len(result['cards'])==8 and all('mobile-emoji-atlas.png' in c['bg'] for c in result['cards'])
                     assert result['coinFits'],(result['coinBounds'],result['coinFont'])
                     assert all(g['ink']>1000 and (g['color']>100 or g['icon'] in ('🦍','🐜')) for g in result['glyphs']),result['glyphs']

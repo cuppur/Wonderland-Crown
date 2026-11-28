@@ -43,8 +43,8 @@
       "type": "script",
       "source": "js/candy-field.js",
       "publicPath": "js/candy-field.js",
-      "bytes": 32263,
-      "sha256": "ECC8733C744165DBCB29BC684AD4341E51FD71BC4297BE871497608D87E73B17",
+      "bytes": 31805,
+      "sha256": "6661B6D2BA0DD94C6022BFFAC4E32B8256BC07E528A8C42F6F3C45D427803294",
       "source_reference_count": 1,
       "embedded_in_html": false
     },
@@ -99,8 +99,8 @@
       "publicPath": "js/crown.js",
       "source_reference_count": 1,
       "embedded_in_html": false,
-      "bytes": 10004,
-      "sha256": "D9D501F2893C6180D5C1A36304DBEA4C3AC1C83E4D700F6973BFD44FEC51F9F5"
+      "bytes": 10946,
+      "sha256": "F6D7E22D1FCE086B7054F0BBC0BF4C23E17D5F05C783618626F0E11D3A7D5F4A"
     },
     {
       "type": "script",
@@ -108,8 +108,8 @@
       "publicPath": "js/offline-rules.js",
       "source_reference_count": 1,
       "embedded_in_html": false,
-      "bytes": 3183,
-      "sha256": "2DD538935EB1DCF0F940093F9CED2FA15FB7F0D8AE43E5EB6F07067CB17599EB"
+      "bytes": 3230,
+      "sha256": "61A14DB2C4057DEDF9C98CB878A00F0777D467B9909E6D044B5B72A7D021954E"
     },
     {
       "type": "rules",
@@ -117,8 +117,8 @@
       "publicPath": "assets/data/game-rules.json",
       "source_reference_count": 1,
       "embedded_in_html": false,
-      "bytes": 4924,
-      "sha256": "354E05F4AD1765DBEBBC66B7CA099707AB61E5D0EF79B5B966B2A87E95A0D5A4"
+      "bytes": 4971,
+      "sha256": "C37867633F6890B075E4302E56A835C2AD93446DD2B1259A467B54D767425F84"
     }
   ],
   "fonts": [

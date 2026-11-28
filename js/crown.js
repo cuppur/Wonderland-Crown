@@ -87,8 +87,8 @@ class CrownContest {
   const seam=(blueShare*2-1)*.98;
   const intensity=Math.min(1.7,.3+(this.pressure[0]+this.pressure[1])*.26+(this.remaining>0?.6:0));
   const pulse=(1+Math.sin(game.elapsed*(3+intensity*3)))/2;
-  const blue=['#2379d8','#b8f5ff'],red=['#d83e61','#ffe4dc'];
-  const plain=['#8b7358','#fff3d8'];
+  const blue=['#2379d8','#e7fcff','#46cfff'],red=['#d83e61','#fff1dc','#ff627f'];
+  const plain=['#827669','#fff3d8','#e5cea6'];
   ctx.save();ctx.translate(center.x,center.y);ctx.scale(size,size*.83);
   const outline=CrownContest.outline();
   const ring=CrownContest.ring??=new Path2D();
@@ -100,9 +100,19 @@ class CrownContest {
    ctx.save();ctx.globalAlpha=opacity;
    for(const [path,left,right,width] of [[outline,from,to,.084],[ring,edgeFrom,edgeTo,.046]]){
     ctx.save();ctx.beginPath();ctx.rect(left,-1.4,right-left,2.8);ctx.clip();
-    ctx.shadowColor=colors[0];ctx.shadowBlur=(2+pulse*6)*intensity*size/40;
-    ctx.strokeStyle=colors[0];ctx.lineWidth=width;ctx.stroke(path);
-    ctx.shadowBlur=0;ctx.strokeStyle=colors[1];ctx.lineWidth=width*.29;ctx.stroke(path);ctx.restore();
+    const shimmer=ctx.createLinearGradient(-1,-1,1,.75);
+    const sweep=.27+pulse*.46;
+    shimmer.addColorStop(0,colors[2]);
+    shimmer.addColorStop(sweep,colors[1]);
+    shimmer.addColorStop(1,colors[2]);
+    ctx.shadowColor=colors[2];ctx.shadowBlur=(3+pulse*10)*intensity*size/40;
+    ctx.strokeStyle=colors[0];ctx.lineWidth=width*1.22;ctx.stroke(path);
+    ctx.shadowBlur=0;ctx.strokeStyle=shimmer;ctx.lineWidth=width*.48;ctx.stroke(path);
+    if(path===ring&&intensity>.4){
+     ctx.strokeStyle=colors[1];ctx.lineWidth=.035;
+     ctx.setLineDash([.085,1.05]);ctx.lineDashOffset=-game.elapsed*.74;ctx.stroke(path);
+    }
+    ctx.restore();
    }
    ctx.restore();
   };
@@ -118,6 +128,20 @@ class CrownContest {
   ctx.restore();
   if(this.contested||this.remaining>0||this.burst>0){
    ctx.save();ctx.translate(center.x,center.y);ctx.scale(size,size);
+   if(intensity>.45){
+    for(let i=0;i<7;i++){
+     const a=i*Math.PI*2/7+game.elapsed*.78, x=Math.cos(a)*1.30, y=Math.sin(a)*.79-.16;
+     const bright=.28+.58*Math.pow(Math.max(0,Math.sin(game.elapsed*4+i)),3);
+     const gold=locked?this.owner==='enemy':this.split<.5?this.progress<0:x<seam?false:true;
+     const sparkle=gold?'#ffaf95':'#7de8ff';
+     const r=.028+bright*.032;
+     ctx.globalAlpha=bright;ctx.shadowBlur=size*.12;ctx.shadowColor=sparkle;
+     ctx.fillStyle='#fff9dd';ctx.beginPath();
+     ctx.moveTo(x,y-r*2);ctx.quadraticCurveTo(x,y,x+r,y);ctx.quadraticCurveTo(x,y,x,y+r*2);
+     ctx.quadraticCurveTo(x,y,x-r,y);ctx.quadraticCurveTo(x,y,x,y-r*2);ctx.fill();
+    }
+    ctx.shadowBlur=0;
+   }
    const burst=this.burst/1.4;
    if(burst>0){
     const rays=ctx.createLinearGradient(0,-1.6,0,.05);

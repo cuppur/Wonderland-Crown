@@ -98,15 +98,15 @@
   </div>
   <div id="mobileGate" aria-live="polite"><div class="mobile-gate-card"><strong>请旋转手机至横屏体验</strong><p>横屏后可完整显示三路战场和触控卡牌。</p><button id="mobileEnterBtn" type="button">进入横屏模式</button></div></div>
 </div>
-<script src="./js/crown.js?v=2"></script>
-<script src="./js/offline-rules.js?v=2"></script>
-<script src="./js/candy-field.js?v=20261011-meadow1"></script>
+<script src="./js/crown.js?v=3"></script>
+<script src="./js/offline-rules.js?v=3"></script>
+<script src="./js/candy-field.js?v=crown3"></script>
 <script src="./js/ordinary-ai.js?v=20261128-crown2"></script>
 <script src="./js/mobile-emoji.js?v=20261128-phone2"></script>
 <script>
 (async () => {
 'use strict';
-const rules = location.protocol === 'file:' ? window.offlineGameRules : await fetch('./assets/data/game-rules.json?v=2').then(r => {if (!r.ok) throw Error('规则加载失败'); return r.json()});
+const rules = location.protocol === 'file:' ? window.offlineGameRules : await fetch('./assets/data/game-rules.json?v=3').then(r => {if (!r.ok) throw Error('规则加载失败'); return r.json()});
 let W=1280,H=720;
 const MOBILE_INFO={android:/Android/i.test(navigator.userAgent),ios:/iPhone|iPad|iPod/i.test(navigator.userAgent),coarse:matchMedia('(pointer:coarse)').matches,narrow:Math.min(screen.width,screen.height)<=600,handsetViewport:Math.min(innerWidth,innerHeight)<=430&&Math.max(innerWidth,innerHeight)<=950};
 const mobilePerformanceMode=MOBILE_INFO.android||MOBILE_INFO.ios||(MOBILE_INFO.coarse&&MOBILE_INFO.narrow)||MOBILE_INFO.handsetViewport;
@@ -270,8 +270,16 @@ class Game{
    if(u.type==='deer'){
     u.healClock=(u.healClock??0)-dt;
     const friends=this.units.filter(v=>v!==u&&!v.dead&&v.side===u.side&&dist(u,v)<=u.range*this.laneScale(u.lane));
-    const patient=friends.filter(v=>v.hp<v.maxHp).sort((a,b)=>a.hp-b.hp||a.id-b.id)[0]||(!friends.length&&u.hp<u.maxHp?u:null);
-    if(patient&&u.healClock<=0){u.healClock=1;this.heal(patient,rules.skills.deer.heal*(u.buffed?u.buff.heal:1));this.fx.push({kind:'healing',source:u,target:patient,x:patient.x,y:patient.y,t:.6,max:.6})}
+    const wounded=friends.filter(v=>v.hp<v.maxHp).sort((a,b)=>a.hp-b.hp||a.id-b.id);
+    const patients=u.buff?.groupHeal?wounded:wounded.slice(0,1);
+    if(!friends.length&&u.hp<u.maxHp)patients.push(u);
+    if(patients.length&&u.healClock<=0){
+     u.healClock=1;
+     for(const patient of patients){
+      this.heal(patient,rules.skills.deer.heal);
+      this.fx.push({kind:'healing',source:u,target:patient,x:patient.x,y:patient.y,t:.6,max:.6});
+     }
+    }
    }
    if(u.type==='fox'){
     if(target&&!(u.foxRest>0)){
@@ -358,8 +366,14 @@ class Game{
   ctx.fillStyle=team.dark;ctx.beginPath();ctx.ellipse(0,r*.13,r,r*.42,0,0,TAU);ctx.fill();
   ctx.fillStyle=u.side==='player'?'#e0f1ff':'#ffe3eb';ctx.strokeStyle=team.main;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,r,r*.42,0,0,TAU);ctx.fill();ctx.stroke();
   ctx.save();ctx.translate(0,-r-hop);ctx.scale(1+u.attackAnim*.12,1+u.attackAnim*.12);
-  // 固定手机 Emoji 的蛇头默认朝左，与象、龙使用相同的行进镜像规则。
-  const faceLeft=['snake','lion','elephant','dragon'].includes(u.type);if(faceLeft===(Math.cos(u.facing)>0))ctx.scale(-1,1);
+  // The phone atlas has six left-facing profiles and two front-facing portraits.
+  const direction=Math.cos(u.facing);
+  if(Math.abs(direction)>.06)u.faceRight=direction>0;
+  const facingRight=u.faceRight??(u.side==='player');
+  if(u.type==='lion'||u.type==='fox'){
+   const lean=facingRight?1:-1;
+   ctx.translate(lean*r*.08,0);ctx.rotate(lean*.08);
+  }else if(facingRight)ctx.scale(-1,1);
   ctx.globalAlpha=u.hitFlash>0?.7:1;ctx.font=`${Math.round(r*2.05)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';MobileEmoji.draw(ctx,UNIT_ICONS[u.type],0,0);ctx.restore();
   if(u.poisons.length){ctx.fillStyle='rgba(80,190,82,.24)';ctx.beginPath();ctx.ellipse(0,0,r,r*.42,0,0,TAU);ctx.fill();}
   ctx.font=`${Math.round(r*.8)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';

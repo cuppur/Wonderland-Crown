@@ -68,7 +68,11 @@ try:
           check(g.units.length===10 && g.units.every(u=>u.buffed),'enhanced swarm');
           g.start();const deer=unit('player','deer',.5), ally=unit('player','lion',.5), enemy=unit('enemy','lion',.51);
           ally.hp=100;enemy.attackClock=10;deer.attackClock=0;ally.attackClock=10;g.units=[deer,ally,enemy];g.updateUnits(0);
-          check(ally.hp===130 && enemy.hp===690,'parallel healing and attack');
+          check(ally.hp===140 && enemy.hp===690,'parallel healing and attack');
+          g.start();const healer=unit('player','deer',.5),near=unit('player','lion',.53),second=unit('player','lion',.56),far=unit('player','lion',.85);
+          g.buffUnit(healer);near.hp=100;second.hp=200;far.hp=250;healer.hp=300;g.units=[healer,near,second,far];g.updateUnits(0);
+          check(near.hp===140&&second.hp===240&&far.hp===250&&healer.hp===300,'enhanced deer heals all injured allies in range');
+          check(g.towers.player.damage===200&&g.towers.enemy.damage===200,'new guard cannon damage');
           g.start();const fox=unit('player','fox',.5), target=unit('enemy','lion',.51);
           g.units=[fox,target];g.updateUnits(0);check(g.units.length===3 && g.units[2].foxRest===5,'clone inherits lockout');
           g.units=[fox,g.units[2]];g.updateUnits(5);check(g.units.every(u=>u.foxRest===0),'independent disengagement');
@@ -112,12 +116,25 @@ try:
           finally{Math.random=random}}""")
         assert page.locator('#modeLabel').inner_text() == '敌方 · 王者号令 60s'
         page.screenshot(path=str(OUT / 'crown-red-wins-844.png'))
-        for effect, label in enumerate(["frost", "renewal", "command", "portal", "lightning"]):
-            page.evaluate("""effect=>{const g=__balance.game,random=Math.random;
-              try {g.start();g.units=[g.createUnit('player','lion',1,.64),g.createUnit('enemy','dragon',1,.41)];
-                g.crown.progress=100;Math.random=()=>(effect+.5)/5;g.crown.update(g,0);g.elapsed=1;g.updateHUD();g.render()}
-              finally {Math.random=random}}""", effect)
-            page.screenshot(path=str(OUT / f'crown-{label}-844.png'))
+        for width,height in [(1920,1080),(844,390)]:
+            page.set_viewport_size({'width':width,'height':height})
+            page.wait_for_timeout(200)
+            for effect, label in enumerate(["frost", "renewal", "command", "portal", "lightning"]):
+                page.evaluate("""effect=>{const g=__balance.game,random=Math.random;
+                  try {
+                    g.start();
+                    const lineup=[['player','deer',0,.43],['player','lion',1,.56],['player','gorilla',2,.63],
+                                  ['enemy','dragon',0,.65],['enemy','elephant',1,.46],['enemy','fox',2,.7]];
+                    g.units=lineup.map(args=>g.createUnit(...args));
+                    g.units.forEach((u,i)=>{u.hp*=.70+i*.045});
+                    Math.random=()=>(effect+.5)/5;
+                    g.crown.progress=99;
+                    g.crown.update(g,.25);
+                    g.crown.update(g,.62);
+                    g.elapsed=9.5;g.timeLeft=g.duration-g.elapsed;
+                    g.updateHUD();g.render();
+                  }finally{Math.random=random}}""", effect)
+                page.screenshot(path=str(OUT / f'crown-{label}-{width}.png'))
         assert not report['errors'], report['errors']
         report.update(passed=True, measurements=result)
         report['checks']=['10000城墙开局与重开','狮子25/50直伤及20每秒回血','四种强化射程与体型+30%且不重复放大','强化毒15秒独立叠加','AI射程估计和数值报告同步','八单位攻击边界、鹿并行治疗、蚁群与分身、王冠争夺与冷却']

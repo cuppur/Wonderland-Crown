@@ -160,14 +160,6 @@ function drawRoads(g, F, rnd, dpr = 1) {
     const m = roadMask(F, layer.w, layer.c, dpr);
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(m, 0, 0); g.restore();releaseCanvas(m);
   }
-  if (F.mode === 'cross') {
-  // 广场花砖
-  g.strokeStyle = 'rgba(214,170,98,.55)'; g.lineWidth = Math.max(1, 1.6 * S0);
-  circle(g, cx, cy, rw * .5); g.stroke();
-  g.fillStyle = 'rgba(255,214,226,.8)';
-  for (let i = 0; i < 6; i++) { const a = i * TAU / 6; g.beginPath(); g.ellipse(cx + Math.cos(a) * rw * .2, cy + Math.sin(a) * rw * .2, rw * .12, rw * .065, a, 0, TAU); g.fill(); }
-  g.fillStyle = '#ffd65c'; circle(g, cx, cy, rw * .09); g.fill();
-  }
   // 路面小石子
   for (const p of F.paths) {
     const n = Math.round(p.length / (rw * .32));
