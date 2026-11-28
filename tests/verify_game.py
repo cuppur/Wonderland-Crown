@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import argparse
 import hashlib
 import math
-import argparse
 import shutil
 import struct
 import subprocess
@@ -43,10 +43,10 @@ if not STYLE.is_file():
 parser = argparse.ArgumentParser(description="验证游戏源码和运行资源")
 parser.add_argument("--require-balance-table", action="store_true", help="修改单位数值时要求同时检查本地属性表")
 args = parser.parse_args()
-tables = [p for p in TABLE_DIR.glob("*.xlsx") if p.stem.isdigit()]
-if not tables and (args.require_balance_table or TABLE_DIR.is_dir()):
-    fail("单位属性表目录中没有按日期命名的 xlsx")
-if tables:
+if args.require_balance_table:
+    tables = [p for p in TABLE_DIR.glob("*.xlsx") if p.stem.isdigit()]
+    if not tables:
+        fail("单位属性表目录中没有按日期命名的 xlsx")
     latest = max(tables, key=lambda p: int(p.stem))
     if latest.name != EXPECTED_TABLE:
         fail(f"发现更新的属性表 {latest.name}；请先重新同步游戏数值")

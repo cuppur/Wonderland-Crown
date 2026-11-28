@@ -10,13 +10,16 @@ from playwright.sync_api import sync_playwright
 parser = argparse.ArgumentParser()
 parser.add_argument('--url', default='https://qijing-wangguan.lovable.app')
 parser.add_argument('--game-url', default='https://cuppur.github.io/Wonderland-Crown/index.html')
+parser.add_argument('--proxy', help='Optional HTTP proxy for the development network')
 args = parser.parse_args()
-OUT = Path(__file__).resolve().parents[1] / 'output/playwright/published'
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / 'output/playwright/published'
 OUT.mkdir(parents=True, exist_ok=True)
 report = {'url': args.url, 'checks': [], 'pageErrors': [], 'consoleErrors': [], 'badResources': []}
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True)
+    network = {'proxy': {'server': args.proxy}} if args.proxy else {}
+    browser = p.chromium.launch(headless=True, **network)
     page = browser.new_page(viewport={'width': 1920, 'height': 1080})
     page.on('pageerror', lambda error: report['pageErrors'].append(str(error)))
     page.on('console', lambda message: report['consoleErrors'].append(message.text) if message.type == 'error' else None)
@@ -26,7 +29,7 @@ with sync_playwright() as p:
     game = page.frame_locator('iframe[title="奇境王冠"]')
     game.locator('#startBtn').wait_for(timeout=45000)
     frame = next(f for f in page.frames if f.url == args.game_url)
-    frame.wait_for_function("document.readyState === 'complete' && typeof CandyField === 'object'", timeout=60000)
+    frame.wait_for_function("document.readyState === 'complete' && typeof MobileEmoji === 'object'", timeout=60000)
     assert game.locator('.mode-option').count() == 2
     page.screenshot(path=str(OUT / 'home-desktop.png'))
     game.locator('#startBtn').click()
@@ -43,6 +46,13 @@ with sync_playwright() as p:
     report['checks'].append('1920x1080: live homepage, stable UI only, both maps, timer, four cards and deployment')
     print('[PASS] published desktop starts and deploys', flush=True)
 
+    game.locator('#menuBtn').click()
+    game.locator('#fullBtn').click()
+    frame.wait_for_function('!!document.fullscreenElement', timeout=10000)
+    assert page.evaluate("document.fullscreenElement?.tagName") == 'IFRAME'
+    frame.evaluate('document.exitFullscreen()')
+    report['checks'].append('the embedded game enters and exits fullscreen')
+
     page.set_viewport_size({'width': 844, 'height': 390})
     page.wait_for_timeout(400)
     assert game.locator('#bottomDock').is_visible()
@@ -55,12 +65,18 @@ with sync_playwright() as p:
     report['resources'] = []
     for name in ['index.html', 'css/style.css', 'js/candy-field.js', 'js/ordinary-ai.js', 'js/mobile-emoji.js', 'assets/emoji/mobile-emoji-atlas.png']:
         response = page.request.get(urljoin(game_base, name), timeout=60000)
-        expected = subprocess.run(['git', 'show', 'UI:' + name], cwd=OUT.parents[2], check=True, capture_output=True).stdout
+        expected = subprocess.run(['git', 'show', 'UI:' + name], cwd=ROOT, check=True, capture_output=True).stdout
         matches = response.status == 200 and hashlib.sha256(response.body()).digest() == hashlib.sha256(expected).digest()
         report['resources'].append({'path': name, 'http': response.status, 'matchesUI': matches})
         assert matches, name + ' does not match UI source'
         print('[PASS] published source matches UI: ' + name, flush=True)
     report['checks'].append('entry, CSS, scripts and emoji atlas match the UI Git blobs byte for byte')
+    legacy = browser.new_page()
+    legacy.goto(urljoin(args.url, '/game/index.html'), wait_until='domcontentloaded', timeout=60000)
+    legacy.wait_for_url(args.game_url, timeout=30000)
+    legacy.locator('#startBtn').wait_for(timeout=30000)
+    report['checks'].append('the previous public game address redirects to the playable game')
+    print('[PASS] published fullscreen and legacy redirect', flush=True)
     report['passed'] = True
     browser.close()
 (OUT / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')

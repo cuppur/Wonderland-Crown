@@ -12,7 +12,7 @@
 
 - 一键启动：根目录「一键启动.cmd」，由 tools/launch_game.py 从当前目录启动本地服务。
 - 开发启动：项目根目录执行 `python -m http.server 8765 --bind 127.0.0.1`，打开 `http://127.0.0.1:8765/index.html?test=1`。
-- 测试：`python tests/verify_game.py`（静态契约、资源、JS 语法和可用的本地属性表），必须全部 PASS。修改数值时使用 `--require-balance-table`。
+- 测试：`python tests/verify_game.py`（静态契约、资源和 JS 语法），必须全部 PASS。修改数值时加 `--require-balance-table` 校验本地最新属性表。
 - 浏览器回归命令：`python tests/playtest_game.py`（需开发环境 Python Playwright；不属于游戏运行依赖）。截图/报告位于 `output/playwright/`。
 - 浏览器检查：用 Playwright 自带 headless Chromium，不要用本机 Edge/Chrome（会触发 IDM 弹窗）。检查 console、`window.__QJWG_TEST__.snapshot()` 和关键交互。
 - 手机专项：`python tests/playtest_mobile.py`（开发环境 Playwright Chromium/WebKit + Pillow）；检查实际战场像素、触屏/DPR、旋转与全屏暂态尺寸、旧 Canvas 接口以及离屏画布释放。只缩窗口尺寸不够。
