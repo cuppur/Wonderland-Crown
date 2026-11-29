@@ -16,7 +16,7 @@ STYLE = ROOT / "css" / "style.css"
 TABLE_DIR = ROOT / "单位属性表"
 EXPECTED_TABLE = "20261128.xlsx"
 EXPECTED_TABLE_SHA256 = {
-    "B9292621F83317C0A59D46F9C405E6859A680D3347A070CF721546E2CB526C56",
+    "9E7095AFFA8CD8039F047A57030CB3F01670FA5CCC8EE9F9741A2F0E0CE24D7C",
 }
 
 
@@ -62,10 +62,11 @@ import json
 rules = json.loads((ROOT / "assets/data/game-rules.json").read_text(encoding="utf-8"))
 offline = (ROOT / "js/offline-rules.js").read_text(encoding="utf-8").split("window.offlineGameRules = ")[1]
 assert rules == json.loads(offline.strip().removesuffix(";")), "Run python tools/sync_offline_rules.py"
-assert rules["wall"] == 10000 and rules["units"]["deer"]["range"] == 150 and rules["skills"]["deer"]["heal"] == 40
+assert rules["wall"] == 10000 and rules["units"]["deer"]["range"] == 130 and rules["skills"]["deer"]["heal"] == 40
 assert rules["buffs"]["deer"]["groupHeal"] and rules["guard"]["damage"] == 200
 assert "广场花砖" not in (ROOT / "js/candy-field.js").read_text(encoding="utf-8")
-assert "count" not in rules["buffs"]["fox"] and rules["buffs"]["fox"]["firstHit"] == 6
+assert "count" not in rules["buffs"]["fox"] and rules["buffs"]["fox"]["firstHit"] == 5
+assert rules["skills"]["fox"]["reach"] == .3 and rules["crown"]["rate"] == 3 and rules["crown"]["duration"] == 20
 assert len(rules["units"]) == 8 and rules["units"].keys() == rules["buffs"].keys()
 assert 'data-mode="straight"' not in html_source and 'data-mode="cross"' in html_source
 assert [d["regen"] for d in rules["units"].values()] == [10,20,30,20,10,20,10,15]
@@ -83,7 +84,7 @@ required = {
     "首页独占版本": 'class="menu-version"',
     "两地图缩略图": 'class="map-thumb"',
     "游戏标题": "<title>奇境王冠</title>",
-    "外部样式入口": '<link rel="stylesheet" href="./css/style.css?v=duration-cards" />',
+    "外部样式入口": '<link rel="stylesheet" href="./css/style.css?v=match-report" />',
     '固定手机 Emoji 绘制': 'MobileEmoji.draw(ctx,UNIT_ICONS[u.type],0,0)',
     '固定手机 Emoji 图集': '../assets/emoji/mobile-emoji-atlas.png?v=20261128-phone2',
     "报告移除建议费用": "<th>每金币价值</th></tr>",

@@ -65,7 +65,7 @@
       "hp": 600,
       "attack": 10,
       "speed": 70,
-      "range": 150,
+      "range": 130,
       "interval": 1,
       "regen": 10,
       "size": 26,
@@ -115,7 +115,7 @@
       "regen": 15,
       "size": 25,
       "role": "后排突袭刺客",
-      "special": "突袭后排，脱战五秒重置分身",
+      "special": "敌人进入普攻范围时，突袭30码内的最靠后敌人，脱战5秒重置分身",
       "cost": 10,
       "cooldown": 5,
       "aoe": false
@@ -186,7 +186,7 @@
       "speed": 1.4,
       "attackSpeed": 1.4,
       "regen": 1,
-      "firstHit": 6
+      "firstHit": 5
     }
   },
   "skills": {
@@ -216,7 +216,7 @@
     },
     "fox": {
       "count": 1,
-      "reach": 0.1,
+      "reach": 0.3,
       "reset": 5,
       "firstHit": 2
     }
@@ -242,9 +242,9 @@
   "income": 1,
   "wall": 10000,
   "crown": {
-    "rate": 5,
+    "rate": 3,
     "antWeight": 0.2,
-    "duration": 60,
+    "duration": 20,
     "cooldown": 30,
     "frost": 0.7,
     "renew": 5,

@@ -12,6 +12,7 @@ class CrownContest {
   this.rules=rules;
   this.progress=0;
   this.owner=null;
+  this.awards={player:0,enemy:0};
   this.active=-1;
   this.remaining=0;
   this.cooldown=0;
@@ -52,6 +53,7 @@ class CrownContest {
   if(Math.abs(this.progress)<100-1e-8)return;
   this.burst=1.4;
   this.owner=this.progress>0?'player':'enemy';
+  this.awards[this.owner]++;
   this.progress=0;
   this.contested=false;
   this.invasion=[false,false];

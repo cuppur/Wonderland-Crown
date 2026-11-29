@@ -99,8 +99,8 @@
       "publicPath": "js/crown.js",
       "source_reference_count": 1,
       "embedded_in_html": false,
-      "bytes": 16083,
-      "sha256": "E02D93BFEB55121864E515BC8DEC008454DC021C38B0E07036235A1D892CD164"
+      "bytes": 16146,
+      "sha256": "DF5A1BAC98D41D6D3DFBAC19717EA9823CA709A3CDC15B07D28AFB8782F4B348"
     },
     {
       "type": "script",
@@ -108,8 +108,8 @@
       "publicPath": "js/offline-rules.js",
       "source_reference_count": 1,
       "embedded_in_html": false,
-      "bytes": 3230,
-      "sha256": "61A14DB2C4057DEDF9C98CB878A00F0777D467B9909E6D044B5B72A7D021954E"
+      "bytes": 3278,
+      "sha256": "77E5E80799DF88BBF05E6DEE2007CCB64ACE543782F8967A0F341A920E73328A"
     },
     {
       "type": "rules",
@@ -117,8 +117,8 @@
       "publicPath": "assets/data/game-rules.json",
       "source_reference_count": 1,
       "embedded_in_html": false,
-      "bytes": 4971,
-      "sha256": "C37867633F6890B075E4302E56A835C2AD93446DD2B1259A467B54D767425F84"
+      "bytes": 5019,
+      "sha256": "1E07C309905C500C6318C7FADCE6F3EDE59534EEDEA310D377A89A4D6DE5CFE8"
     }
   ],
   "fonts": [
