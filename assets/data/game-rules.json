@@ -91,7 +91,7 @@
       "aoe": false
     },
     "ant": {
-      "name": "蚁群",
+      "name": "噬甲蚁群",
       "hp": 100,
       "attack": 5,
       "speed": 40,
@@ -115,7 +115,7 @@
       "regen": 15,
       "size": 25,
       "role": "后排突袭刺客",
-      "special": "敌人进入普攻范围时，突袭30码内的最靠后敌人，脱战5秒重置分身",
+      "special": "敌人进入普攻范围时，突袭200范围内最靠后的敌人。分身首击300%，强化后600%，脱战5秒重置",
       "cost": 10,
       "cooldown": 5,
       "aoe": false
@@ -186,7 +186,7 @@
       "speed": 1.4,
       "attackSpeed": 1.4,
       "regen": 1,
-      "firstHit": 5
+      "firstHit": 6
     }
   },
   "skills": {
@@ -216,9 +216,9 @@
     },
     "fox": {
       "count": 1,
-      "reach": 0.3,
       "reset": 5,
-      "firstHit": 2
+      "firstHit": 3,
+      "searchRange": 200
     }
   },
   "potion": {

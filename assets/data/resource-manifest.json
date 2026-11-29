@@ -108,8 +108,8 @@
       "publicPath": "js/offline-rules.js",
       "source_reference_count": 1,
       "embedded_in_html": false,
-      "bytes": 3278,
-      "sha256": "77E5E80799DF88BBF05E6DEE2007CCB64ACE543782F8967A0F341A920E73328A"
+      "bytes": 3323,
+      "sha256": "53A3D9B48DA7CCE75811CC19DAD46E7D7FD31D81997A84062FF20BDB2AF21132"
     },
     {
       "type": "rules",
@@ -117,8 +117,8 @@
       "publicPath": "assets/data/game-rules.json",
       "source_reference_count": 1,
       "embedded_in_html": false,
-      "bytes": 5019,
-      "sha256": "1E07C309905C500C6318C7FADCE6F3EDE59534EEDEA310D377A89A4D6DE5CFE8"
+      "bytes": 5064,
+      "sha256": "764EFF0E80E094E13FDA277D4348E7CA2E5A2EFD014ACB4B579D04073AF0CF1A"
     }
   ],
   "fonts": [

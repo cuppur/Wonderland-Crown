@@ -61,7 +61,7 @@
       <button class="card" data-type="dragon"><div class="card-art">🐉</div><div class="cost">15</div><div class="card-name">星焰龙</div><div class="card-role">远程魔法战士</div><div class="cool-mask"></div><div class="cool-label"></div></button>
       <button class="card" data-type="deer"><div class="card-art">🦌</div><div class="cost">15</div><div class="card-name">灵愈鹿</div><div class="card-role">牧师</div><div class="cool-mask"></div><div class="cool-label"></div></button>
       <button class="card" data-type="gorilla"><div class="card-art">🦍</div><div class="cost">15</div><div class="card-name">狂战猩</div><div class="card-role">近战爆发战士</div><div class="cool-mask"></div><div class="cool-label"></div></button>
-      <button class="card" data-type="ant"><div class="card-art">🐜</div><div class="cost">15</div><div class="card-name">蚁群</div><div class="card-role">群体单位</div><div class="cool-mask"></div><div class="cool-label"></div></button>
+      <button class="card" data-type="ant"><div class="card-art">🐜</div><div class="cost">15</div><div class="card-name">噬甲蚁群</div><div class="card-role">群体单位</div><div class="cool-mask"></div><div class="cool-label"></div></button>
       <button class="card" data-type="fox"><div class="card-art">🦊</div><div class="cost">15</div><div class="card-name">幻影狐</div><div class="card-role">后排突袭刺客</div><div class="cool-mask"></div><div class="cool-label"></div></button>
     </div>
     <div id="menuOverlay" class="overlay">
@@ -131,14 +131,14 @@
   <div id="mobileGate" aria-live="polite"><div class="mobile-gate-card"><strong>请旋转手机至横屏体验</strong><p>横屏后可完整显示三路战场和触控卡牌。</p><button id="mobileEnterBtn" type="button">进入横屏模式</button></div></div>
 </div>
 <script src="./js/crown.js?v=match-report"></script>
-<script src="./js/offline-rules.js?v=20261129"></script>
+<script src="./js/offline-rules.js?v=20261129-2"></script>
 <script src="./js/candy-field.js?v=crown3"></script>
 <script src="./js/ordinary-ai.js?v=20261128-crown2"></script>
 <script src="./js/mobile-emoji.js?v=20261128-phone2"></script>
 <script>
 (async () => {
 'use strict';
-const rules = location.protocol === 'file:' ? window.offlineGameRules : await fetch('./assets/data/game-rules.json?v=20261129').then(r => {if (!r.ok) throw Error('规则加载失败'); return r.json()});
+const rules = location.protocol === 'file:' ? window.offlineGameRules : await fetch('./assets/data/game-rules.json?v=20261129-2').then(r => {if (!r.ok) throw Error('规则加载失败'); return r.json()});
 let W=1280,H=720;
 const MOBILE_INFO={android:/Android/i.test(navigator.userAgent),ios:/iPhone|iPad|iPod/i.test(navigator.userAgent),coarse:matchMedia('(pointer:coarse)').matches,narrow:Math.min(screen.width,screen.height)<=600,handsetViewport:Math.min(innerWidth,innerHeight)<=430&&Math.max(innerWidth,innerHeight)<=950};
 const mobilePerformanceMode=MOBILE_INFO.android||MOBILE_INFO.ios||(MOBILE_INFO.coarse&&MOBILE_INFO.narrow)||MOBILE_INFO.handsetViewport;
@@ -347,7 +347,7 @@ class Game{
    if(u.type==='fox'){
     if(target&&!(u.foxRest>0)){
      const skill=rules.skills.fox;
-     const back=this.units.filter(v=>!v.dead&&v.side!==u.side&&dist(u,v)<=this.field.L*skill.reach).sort((a,b)=>(b.x-a.x)*(u.side==='player'?1:-1))[0];
+     const back=this.units.filter(v=>!v.dead&&v.side!==u.side&&dist(u,v)<=skill.searchRange*this.laneScale(u.lane)).sort((a,b)=>(b.x-a.x)*(u.side==='player'?1:-1))[0];
      if(back){u.foxRest=skill.reset;for(let n=0;n<skill.count;n++){
       const clone=this.createUnit(u.side,'fox',back.lane,back.t+(u.side==='player'?-1:1)*(.008+n*.003));
       if(u.buffed)this.buffUnit(clone);clone.foxRest=skill.reset;clone.firstHit=u.buffed?u.buff.firstHit:skill.firstHit;this.units.push(clone);

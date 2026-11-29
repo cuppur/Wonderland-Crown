@@ -16,7 +16,7 @@ STYLE = ROOT / "css" / "style.css"
 TABLE_DIR = ROOT / "单位属性表"
 EXPECTED_TABLE = "20261128.xlsx"
 EXPECTED_TABLE_SHA256 = {
-    "9E7095AFFA8CD8039F047A57030CB3F01670FA5CCC8EE9F9741A2F0E0CE24D7C",
+    "3C6C412047BF5DE5DF369719028F8844FE7CFDD067855459A5C91DF7763F2C10",
 }
 
 
@@ -65,8 +65,9 @@ assert rules == json.loads(offline.strip().removesuffix(";")), "Run python tools
 assert rules["wall"] == 10000 and rules["units"]["deer"]["range"] == 130 and rules["skills"]["deer"]["heal"] == 40
 assert rules["buffs"]["deer"]["groupHeal"] and rules["guard"]["damage"] == 200
 assert "广场花砖" not in (ROOT / "js/candy-field.js").read_text(encoding="utf-8")
-assert "count" not in rules["buffs"]["fox"] and rules["buffs"]["fox"]["firstHit"] == 5
-assert rules["skills"]["fox"]["reach"] == .3 and rules["crown"]["rate"] == 3 and rules["crown"]["duration"] == 20
+assert "count" not in rules["buffs"]["fox"] and rules["buffs"]["fox"]["firstHit"] == 6
+assert rules["units"]["ant"]["name"] == "噬甲蚁群"
+assert rules["skills"]["fox"]["searchRange"] == 200 and rules["skills"]["fox"]["firstHit"] == 3 and rules["crown"]["rate"] == 3 and rules["crown"]["duration"] == 20
 assert len(rules["units"]) == 8 and rules["units"].keys() == rules["buffs"].keys()
 assert 'data-mode="straight"' not in html_source and 'data-mode="cross"' in html_source
 assert [d["regen"] for d in rules["units"].values()] == [10,20,30,20,10,20,10,15]
