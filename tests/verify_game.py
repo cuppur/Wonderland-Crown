@@ -85,7 +85,7 @@ required = {
     "首页独占版本": 'class="menu-version"',
     "两地图缩略图": 'class="map-thumb"',
     "游戏标题": "<title>奇境王冠</title>",
-    "外部样式入口": '<link rel="stylesheet" href="./css/style.css?v=three-lane-test" />',
+    "外部样式入口": '<link rel="stylesheet" href="./css/style.css?v=three-lane-controls" />',
     '固定手机 Emoji 绘制': 'MobileEmoji.draw(ctx,UNIT_ICONS[u.type],0,0)',
     '固定手机 Emoji 图集': '../assets/emoji/mobile-emoji-atlas.png?v=20261128-phone2',
     "报告移除建议费用": "<th>每金币价值</th></tr>",

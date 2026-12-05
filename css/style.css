@@ -34,11 +34,13 @@ button:focus-visible,select:focus-visible,.mode-option:focus-visible{outline:3px
 #centerHud::before{content:"";--emoji-x:2;--emoji-y:2;position:absolute;top:-.8rem;left:50%;transform:translateX(-50%);width:1.3333333em;height:1.3333333em;font:1.6rem var(--emoji)}
 #gameTitle{display:none}#timer{font:900 max(17px,2.65rem)/1 "Segoe UI",sans-serif;letter-spacing:.035em;font-variant-numeric:tabular-nums;color:#784b2d}
 #modeLabel{font-size:max(8px,.9rem);font-weight:800;color:#9c6342}
-#testCrownBtn{padding:.28em .8em;border:1px solid #bb8b53;border-radius:1em;background:#fff8ea;color:#6e462c;font-size:max(11px,1.25rem);font-weight:900;line-height:1.2}
-#testCrownBtn[aria-pressed="true"]{background:#ffe598;border-color:#a87839}
-#testRestartBtn[hidden]{display:none}
+#testControls{display:flex;gap:max(3px,.45rem)}
+#testControls button{padding:.28em .58em;border:1px solid #bb8b53;border-radius:1em;background:#fff8ea;color:#6e462c;font-size:max(11px,1.2rem);font-weight:900;line-height:1.2;white-space:nowrap}
+#testControls button[aria-pressed="true"]{background:#ffe598;border-color:#a87839}
+#testControls #testClearBtn{background:#f7dfec;border-color:#be8fa7;color:#76425f}
+#testControls[hidden],#testRestartBtn[hidden]{display:none}
 .test-match #centerHud::before{display:none}
-.test-match #centerHud{padding:.2rem .9rem;background:#fff5dc}
+.test-match #centerHud{height:max(36px,5.6rem);padding:.2rem .8rem;background:#fff5dc}
 .test-match #actionHint{top:max(8.2rem,46px)}
 #menuBtn{width:5rem;height:5rem;border-radius:50%;display:grid;place-items:center;background:var(--cream);border:max(1.5px,.2rem) solid #dec9a6;box-shadow:0 .25rem rgba(154,123,79,.3)}
 .burger{display:grid;gap:.4rem}.burger i{display:block;width:2rem;height:.32rem;border-radius:.2rem;background:#795545}

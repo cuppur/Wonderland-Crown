@@ -78,6 +78,7 @@ def main(url):
         page.locator("#testMatchBtn").click()
         state = snapshot(page)
         assert state["mode"] == "straight" and len(set(state["pathLengths"])) == 1
+        assert not state["guardCannons"]["enabled"]
         for side in ("player", "enemy"):
             assert page.locator(f'[data-side="{side}"] .card:visible').count() == 8
             assert page.locator(f'[data-side="{side}"] .tactic:visible').count() == 2
@@ -105,22 +106,78 @@ def main(url):
         assert deployed["potionArmed"] == {"player": None, "enemy": None}
         for spawn in page.evaluate("__QJWG_TEST__.spawnHistory()"):
             assert spawn["t"] == deployed["geometry"]["spawns"][spawn["side"]]["dragon"][spawn["lane"]]["t"]
+        mouse_drag(page, blue_potion, center(card(page, "player", "dragon")))
+        mouse_drag(page, blue_potion, center(card(page, "player", "lion")))
+        assert snapshot(page)["potionArmed"]["player"] == "dragon"
+        play(page, "player", "dragon", 1)
+        assert [u["buffed"] for u in snapshot(page)["units"] if u["side"] == "player"] == [True, True]
+        assert snapshot(page)["potionArmed"]["player"] is None
         page.locator("#burstBtn").click()
         point = road(page, 1)
         page.mouse.click(point["x"], point["y"])
         mouse_drag(page, page.locator("#enemyDock .tactic").nth(1), road(page, 1))
         assert snapshot(page)["counters"]["burstUses"] == 2
         assert snapshot(page)["coins"] == state["coins"]
-        assert all(cool["burst"] > 0 for cool in snapshot(page)["tacticCool"].values())
+        assert all(cool == {"potion": 0, "burst": 0} for cool in snapshot(page)["tacticCool"].values())
         mouse_drag(page, page.locator("#enemyDock .tactic").nth(1), road(page, 1))
-        assert snapshot(page)["counters"]["burstUses"] == 2
+        assert snapshot(page)["counters"]["burstUses"] == 3
         page.screenshot(path=OUT / "three-lane-desktop.png")
-        step(page, 20)
-        assert all(snapshot(page)["counters"]["cannonLaunchesBySide"].values())
+        step(page, 15)
+        assert snapshot(page)["counters"]["cannonLaunches"] == 0
         assert snapshot(page)["crown"]["progress"] == 0
-        print("[PASS] 点击和拖拽按阵营部署，两方药水与炮阵独立且免费，守门炮自动开火")
+        print("[PASS] 双方单位和技能可连续使用，药水保留单张待强化限制，守门炮默认禁用")
 
         restart(page)
+        cannon = page.locator("#testCannonBtn")
+        clear = page.locator("#testClearBtn")
+        page.evaluate("""() => {
+            document.querySelector('#qjwgSeedCannonTargets').click();
+            document.querySelector('#testCannonBtn').click();
+            __QJWG_TEST__.step(1/60);
+            document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape'}));
+        }""")
+        assert all(snapshot(page)["guardCannons"]["windup"].values())
+        cannon.click()
+        assert not any(snapshot(page)["guardCannons"]["windup"].values())
+        page.keyboard.press("Escape")
+        step(page, .6)
+        assert snapshot(page)["counters"]["cannonLaunches"] == 0
+        mouse_drag(page, blue_potion, center(card(page, "player", "lion")))
+        page.locator("#testCrownBtn").click()
+        page.evaluate("""point => {
+            document.querySelector('#burstBtn').click();
+            document.querySelector('#gameCanvas').dispatchEvent(new PointerEvent('pointerdown', {
+                clientX: point.x, clientY: point.y, cancelable: true
+            }));
+            document.querySelector('#testCannonBtn').click();
+            for (let i=0;i<30 && __QJWG_TEST__.snapshot().counters.cannonLaunches<2;i++){
+                __QJWG_TEST__.step(1/60);
+            }
+            document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape'}));
+        }""", road(page, 0))
+        before = snapshot(page)
+        assert before["state"] == "paused" and before["units"]
+        assert all(before["counters"]["cannonLaunchesBySide"].values())
+        assert before["pendingBursts"] > 0 and any(p["kind"] == "cannon" for p in before["projectiles"])
+        cannon.click()
+        assert snapshot(page)["projectiles"] == before["projectiles"]
+        clear.click()
+        after = snapshot(page)
+        assert not after["units"]
+        for key in ("projectiles", "pendingBursts", "towerHp", "crown", "potionArmed", "counters"):
+            assert after[key] == before[key], key
+        page.keyboard.press("Escape")
+        step(page, 2)
+        settled = snapshot(page)
+        assert not settled["pendingBursts"] and not settled["projectiles"]
+        assert settled["towerHp"] == before["towerHp"] and settled["counters"] == before["counters"]
+        cannon.click()
+        restart(page)
+        assert snapshot(page)["guardCannons"]["enabled"]
+        cannon.click()
+        page.locator("#testCrownBtn").click()
+        print("[PASS] 守门炮开关取消瞄准并保留在途炮弹，清屏只移除双方单位，炮阵继续结算")
+
         crown = page.locator("#testCrownBtn")
         crown.click()
         page.evaluate("Math.random = () => .45")
@@ -165,6 +222,12 @@ def main(url):
         page.locator("#startBtn").click()
         assert snapshot(page)["mode"] == "cross" and snapshot(page)["crown"]["enabled"]
         assert page.locator(".card:visible").count() == 8 and page.locator("#timer").is_visible()
+        assert snapshot(page)["guardCannons"]["enabled"] and not cannon.is_visible()
+        assert not clear.is_visible()
+        page.locator("#menuBtn").click()
+        page.locator("#homeBtn").click()
+        page.locator("#testMatchBtn").click()
+        assert not snapshot(page)["guardCannons"]["enabled"]
         print("[PASS] 真实红方出兵摧毁蓝方城门，结算、重开与返回正式对局正常")
 
         phone = browser.new_page(
@@ -190,6 +253,10 @@ def main(url):
         phone.screenshot(path=OUT / "three-lane-phone.png")
         phone.locator("#testCrownBtn").tap()
         assert snapshot(phone)["crown"]["enabled"]
+        phone.locator("#testCannonBtn").tap()
+        assert snapshot(phone)["guardCannons"]["enabled"]
+        phone.locator("#testClearBtn").tap()
+        assert not snapshot(phone)["units"]
         assert not errors, errors
         print("[PASS] 844×390 高 DPR 触屏拖拽、点击和布局，无浏览器错误")
         browser.close()
