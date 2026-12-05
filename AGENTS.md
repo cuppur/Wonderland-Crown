@@ -14,6 +14,7 @@
 - 开发启动：项目根目录执行 `python -m http.server 8765 --bind 127.0.0.1`，打开 `http://127.0.0.1:8765/index.html?test=1`。
 - 测试：`python tests/verify_game.py`（静态契约、资源和 JS 语法），必须全部 PASS。修改数值时加 `--require-balance-table` 校验本地最新属性表。
 - 浏览器回归命令：`python tests/playtest_game.py`（需开发环境 Python Playwright；不属于游戏运行依赖）。截图/报告位于 `output/playwright/`。
+- 三路测试回归：`python tests/playtest_three_lane.py`，覆盖双阵营出牌、技能、王冠开关、结算重开和手机横屏触屏。
 - 浏览器检查：用 Playwright 自带 headless Chromium，不要用本机 Edge/Chrome（会触发 IDM 弹窗）。检查 console、`window.__QJWG_TEST__.snapshot()` 和关键交互。
 - 手机专项：`python tests/playtest_mobile.py`（开发环境 Playwright Chromium/WebKit + Pillow）；检查实际战场像素、触屏/DPR、旋转与全屏暂态尺寸、旧 Canvas 接口以及离屏画布释放。只缩窗口尺寸不够。
 - 属性表实际战斗回归：`python tests/playtest_balance.py`；边界回归：`python tests/playtest_rules.py`；缓存回归：`python tests/playtest_cache.py`；启动器回归：`python tests/playtest_launcher.py`；普通困难 AI：`python tests/playtest_ai.py`（包含旧 AI 对照实战）。
@@ -41,7 +42,7 @@
 ## 4. index.html 模块位置
 
 - 常量与数值：`UNIT_DATA`、`BUFFS`、`POTION`、`BURST`、`GUARD_CANNON`、`FX_TIMING`、`FIELD`、`CASTLE_GEOMETRY`（游戏数值在 assets/data/game-rules.json 维护，修改后运行 python tools/sync_offline_rules.py）。
-- 地图与路径：`Path` 类、`Game.buildPaths()`、`CandyField.buildGeometry()`；当前开放“交汇战线”，“三路战线”暂停开发并隐藏。
+- 地图与路径：`Path` 类、`Game.buildPaths()`、`CandyField.buildGeometry()`；“交汇战线”用于正式对局，“三路测试”使用平行路线，由玩家操控双方。
 - 普通 AI：`OrdinaryCommander`（js/ordinary-ai.js），策略与验证见 ORDINARY_AI.md。
 - 战斗：`Game` 类（部署、单位更新、攻击、城墙、炮台、AI、渲染）。
 - 卡牌与拖拽：`.card` DOM、`queueDrag()`、`beginDrag()`、`finishDrag()`。

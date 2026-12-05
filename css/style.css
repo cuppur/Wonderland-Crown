@@ -34,6 +34,12 @@ button:focus-visible,select:focus-visible,.mode-option:focus-visible{outline:3px
 #centerHud::before{content:"";--emoji-x:2;--emoji-y:2;position:absolute;top:-.8rem;left:50%;transform:translateX(-50%);width:1.3333333em;height:1.3333333em;font:1.6rem var(--emoji)}
 #gameTitle{display:none}#timer{font:900 max(17px,2.65rem)/1 "Segoe UI",sans-serif;letter-spacing:.035em;font-variant-numeric:tabular-nums;color:#784b2d}
 #modeLabel{font-size:max(8px,.9rem);font-weight:800;color:#9c6342}
+#testCrownBtn{padding:.28em .8em;border:1px solid #bb8b53;border-radius:1em;background:#fff8ea;color:#6e462c;font-size:max(11px,1.25rem);font-weight:900;line-height:1.2}
+#testCrownBtn[aria-pressed="true"]{background:#ffe598;border-color:#a87839}
+#testRestartBtn[hidden]{display:none}
+.test-match #centerHud::before{display:none}
+.test-match #centerHud{padding:.2rem .9rem;background:#fff5dc}
+.test-match #actionHint{top:max(8.2rem,46px)}
 #menuBtn{width:5rem;height:5rem;border-radius:50%;display:grid;place-items:center;background:var(--cream);border:max(1.5px,.2rem) solid #dec9a6;box-shadow:0 .25rem rgba(154,123,79,.3)}
 .burger{display:grid;gap:.4rem}.burger i{display:block;width:2rem;height:.32rem;border-radius:.2rem;background:#795545}
 #topButtons{position:absolute;z-index:20;right:1.2rem;top:7.3rem;display:none;flex-direction:column;gap:.3rem;min-width:17rem;padding:.65rem;border-radius:1.3rem;background:var(--cream);border:max(1.5px,.18rem) solid #deba90;box-shadow:0 .4rem .8rem rgba(94,70,40,.2)}
@@ -73,7 +79,7 @@ button:focus-visible,select:focus-visible,.mode-option:focus-visible{outline:3px
 #bottomDock::before,#bottomDock::after{content:"";--emoji-y:2;position:absolute;top:-.82rem;width:1.3333333em;height:1.3333333em;font-family:var(--emoji);font-size:max(12px,1.2rem);line-height:1;z-index:4}#bottomDock::before{--emoji-x:0;left:1.1rem}#bottomDock::after{--emoji-x:1;right:1.1rem}
 #tactical{display:flex;gap:.62rem;margin-right:.2rem}
 .tactic{position:relative;width:7.4rem;padding:.25rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;border:max(1.5px,.19rem) solid #fff1c8;border-radius:1.15rem;background:#d7b7e8;color:#613b65;box-shadow:inset 0 .13rem #fff,0 0 0 max(1.5px,.19rem) #7f5b98,0 .32rem #654777;overflow:hidden;touch-action:none}
-#burstBtn{background:#f3b184}.tactic .skill-art{font:3.1rem/1 var(--emoji);height:4rem;display:grid;place-items:center}.skill-art svg{width:5.4rem;height:4rem}
+#burstBtn,#enemyDock .tactic:nth-child(2){background:#f3b184}.tactic .skill-art{font:3.1rem/1 var(--emoji);height:4rem;display:grid;place-items:center}.skill-art svg{width:5.4rem;height:4rem}
 .tactic strong{font-size:max(10px,.95rem);white-space:nowrap}.skill-count{font-size:max(8px,.7rem);font-weight:800;border-radius:1rem;padding:.1rem .4rem;background:rgba(255,255,255,.55)}
 #resourceBox{width:7.4rem;flex:none;margin-right:3.63rem;border-radius:1.05rem;padding:.5rem;display:flex;flex-direction:column;justify-content:center;gap:.32rem;background:#f2cf83;border:max(1.5px,.19rem) solid #d49b56;box-shadow:inset 0 .13rem #fff,0 .19rem #a8683e;color:#65403f}
 #coinText{font-size:max(12px,1.25rem);font-weight:900;color:#593013;text-shadow:0 1px #fff4bd;font-variant-numeric:tabular-nums;white-space:nowrap}#coinBar{height:.6rem;border:max(1px,.13rem) solid #6c351c;background:#5b2f1c;border-radius:99px;overflow:hidden}#coinFill{height:100%;background:linear-gradient(90deg,#f0a918,#fff08d);box-shadow:inset 0 1px #fff7bd}#income{font-size:max(8px,.7rem);font-weight:800;opacity:.72;white-space:nowrap}
@@ -85,6 +91,25 @@ button:focus-visible,select:focus-visible,.mode-option:focus-visible{outline:3px
 .cost{position:absolute;right:.32rem;top:.32rem;width:2.2rem;height:2.2rem;border-radius:50%;display:grid;place-items:center;font:900 max(10px,1rem)/1 "Segoe UI",sans-serif;color:#2a1903;background:radial-gradient(circle at 35% 30%,#fff9b8,#e9a92c 55%,#86510e 57%);border:max(1px,.13rem) solid #fff6b5;box-shadow:0 .13rem #6f3d0e,0 .25rem .45rem rgba(0,0,0,.25);z-index:2}.tactic .cost{width:1.9rem;height:1.9rem;font-size:max(9px,.85rem)}
 .card:hover,.tactic:hover{transform:translateY(-.25rem);filter:brightness(1.05)}.card.selected,.tactic.selected{transform:translateY(-.2rem);filter:brightness(1.16);outline:max(2px,.19rem) solid #fff7bf;box-shadow:0 0 0 max(1.5px,.19rem) #9c551f,0 0 1.15rem #ffe787}.card.disabled{filter:grayscale(.72) brightness(.68);transform:none;cursor:default}
 .card.armed{outline:max(2px,.19rem) solid #d798ff;box-shadow:0 0 1.6rem rgba(199,120,255,.9)}.card.armed::after{content:"药水强化";position:absolute;left:.3rem;bottom:.3rem;padding:.1rem .3rem;border-radius:.4rem;background:#783e92;color:#fff;font-size:max(8px,.56rem);font-weight:900;z-index:3}.card.potion-target{outline:3px solid #e9a9ff;filter:brightness(1.15);transform:translateY(-.35rem)}
+.test-team{display:none}
+.test-match :is(#bottomDock,#enemyDock){
+ position:absolute;z-index:8;bottom:max(1rem,env(safe-area-inset-bottom));width:min(max(43rem,365px),calc(50% - 1.8rem));height:max(40px,6.5rem);
+ align-items:stretch;gap:.35rem;padding:.38rem .5rem;border-radius:1rem;border:2px solid var(--team-edge);background:var(--team-dock);
+ box-shadow:inset 0 1px #fff,0 .24rem var(--team-edge);transform:none
+}
+.test-match #bottomDock{--team-dock:#cde8fd;--team-edge:var(--blue-dark);left:auto;right:calc(50% + .55rem)}
+.test-match #enemyDock{--team-dock:#fbd7df;--team-edge:var(--red-dark);display:flex;left:calc(50% + .55rem)}
+.test-match #bottomDock::before,.test-match #bottomDock::after{display:none}
+.test-team{position:absolute;bottom:100%;left:.65rem;padding:.12em .62em;background:var(--team-edge);border-radius:.65em .65em 0 0;color:white;font-size:max(10px,.92rem);font-weight:800;line-height:1.2}
+.test-match .test-team{display:block}
+.test-match :is(#bottomDock,#enemyDock) > div:has(.tactic){display:contents}
+.test-match :is(.card,.tactic){flex:1 1 0;min-width:0;width:auto;padding:0;border-radius:.6rem}
+.test-match :is(.cost,.card-role,.skill-count),.test-match #resourceBox{display:none}
+.test-match .card-art,.test-match .tactic .skill-art{margin:0;height:auto;font-size:max(15px,1.8rem)}
+.test-match .skill-art svg{width:max(21px,2.7rem);height:auto}
+.test-match :is(.card-name,.tactic strong){font-size:max(8px,.66rem);line-height:1.25}
+.test-match .card.armed::after{content:"↑";left:2px;bottom:2px;padding:0 .24em}
+@media(max-width:980px){.test-match :is(.card-name,.tactic strong){display:none}}
 .cool-mask{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(rgba(31,23,25,.64),rgba(12,9,13,.86));pointer-events:none;z-index:3}.cool-label{position:absolute;inset:0;display:grid;place-items:center;font:900 max(12px,1.5rem)/1 "Segoe UI",sans-serif;color:#fff7cf;text-shadow:0 2px 5px #000;pointer-events:none;z-index:4}
 .drag-ghost{position:fixed;z-index:9999;width:64px;height:64px;display:grid;place-items:center;transform:translate(-50%,-50%);border:2px solid #fff2be;border-radius:50%;background:rgba(255,241,215,.92);box-shadow:0 4px 12px rgba(110,69,53,.3);font:38px var(--emoji);pointer-events:none}.drag-ghost.potion{border-color:#cc7df5}.drag-ghost.burst{border-color:#e88054}
 

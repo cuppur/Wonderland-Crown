@@ -113,9 +113,9 @@ class CrownContest {
   const time=this.remaining>0?Math.ceil(this.remaining)+'s':'即发';
   if(clock.textContent!==time)clock.textContent=time;
  }
- label(){
+ label(testMatch=false){
   if(this.storm>0)return this.rules.effects[4];
-  if(this.remaining>0)return (this.owner==='player'?'我方':'敌方')+' · '+this.rules.effects[this.active]+' '+Math.ceil(this.remaining)+'s';
+  if(this.remaining>0)return (this.owner==='player'?(testMatch?'蓝方':'我方'):(testMatch?'红方':'敌方'))+' · '+this.rules.effects[this.active]+' '+Math.ceil(this.remaining)+'s';
   if(this.cooldown>0)return '王冠休眠 '+Math.ceil(this.cooldown)+'s';
   if(!this.invasion.some(Boolean))return '王冠待争夺';
   const blue=Math.round(this.blueShare()*100);return '蓝 '+blue+'% · 红 '+(100-blue)+'%';
