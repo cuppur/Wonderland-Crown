@@ -98,6 +98,8 @@ try:
                 page.wait_for_function('MobileEmoji.isReady()')
                 assert page.locator('.card-art .emoji-icon').count()==8
                 page.locator('#startBtn').click()
+                page.locator('#blessingOverlay .rb-card').first.click()
+                page.locator('#blessingOverlay').wait_for(state='hidden')
                 page.locator('.card[data-type="snake"]').click()
                 page.mouse.click(420,175)
                 page.screenshot(path=str(OUT/'offline-file.png'))

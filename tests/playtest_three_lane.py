@@ -220,6 +220,8 @@ def main(url):
         page.locator("#menuBtn").click()
         page.locator("#homeBtn").click()
         page.locator("#startBtn").click()
+        page.locator("#blessingOverlay .rb-card").first.click()
+        page.locator("#blessingOverlay").wait_for(state="hidden")
         assert snapshot(page)["mode"] == "cross" and snapshot(page)["crown"]["enabled"]
         assert page.locator(".card:visible").count() == 8 and page.locator("#timer").is_visible()
         assert snapshot(page)["guardCannons"]["enabled"] and not cannon.is_visible()

@@ -80,6 +80,8 @@ try:
                 page.locator(f'[data-mode="{mode}"]').click()
                 page.locator("#startBtn").click()
                 page.locator("#menuOverlay").wait_for(state="hidden")
+                page.locator("#blessingOverlay .rb-card").first.click()
+                page.locator("#blessingOverlay").wait_for(state="hidden")
                 page.wait_for_function("__QJWG_TEST__.snapshot().scene.loaded")
                 before = page.evaluate("__QJWG_TEST__.snapshot().timeLeft")
                 # Reproduce the short-lived layout state that previously killed RAF.

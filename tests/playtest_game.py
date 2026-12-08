@@ -64,6 +64,8 @@ with sync_playwright() as pw:
             slider.press("ArrowRight")
         assert slider.input_value() == str(minutes)
         page.locator("#startBtn").click()
+        page.locator("#blessingOverlay .rb-card").first.click()
+        page.locator("#blessingOverlay").wait_for(state="hidden")
 
     def point(lane=1, t=.82, offroad=False):
         return page.evaluate("""({lane,t,offroad})=>{
@@ -207,6 +209,8 @@ with sync_playwright() as pw:
         assert snapshot()["state"] == "ended" and page.locator("#resultOverlay").is_visible()
         page.screenshot(path=str(OUT / "game-result-phone.png"))
         page.locator("#restartBtn").click()
+        page.locator("#blessingOverlay .rb-card").first.click()
+        page.locator("#blessingOverlay").wait_for(state="hidden")
         assert snapshot()["state"] == "playing" and snapshot()["towerHp"]["player"] == 10000
         fresh(duration="unlimited")
         step(5)

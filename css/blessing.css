@@ -1,0 +1,736 @@
+/* 王权赐福（糖果烘焙屋风格）前端样式：黄油曲奇 / 奶油蛋糕 / 琉璃星糖 */
+@property --rb-prism {
+  syntax: '<angle>';
+  initial-value: 115deg;
+  inherits: false;
+}
+
+/* ================= HUD 已选赐福徽章栏（左上血条下方） ================= */
+#blessingTray {
+  position: absolute;
+  z-index: 9;
+  left: max(1.2rem, env(safe-area-inset-left));
+  top: calc(max(.9rem, env(safe-area-inset-top)) + 5.7rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(4px, .45rem, 8px);
+  max-width: min(38rem, 42vw);
+  pointer-events: auto;
+}
+#blessingTray[hidden] { display: none; }
+
+.rb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(3px, .32rem, 6px);
+  padding: clamp(2px, .22rem, 5px) clamp(7px, .65rem, 12px);
+  border-radius: 999px;
+  font-size: clamp(10px, .88rem, 14px);
+  font-weight: 850;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform .15s ease, filter .15s ease;
+}
+.rb-chip:hover { transform: translateY(-1px); filter: brightness(1.05); }
+.rb-chip-icon {
+  width: 1.35em;
+  height: 1.35em;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.rb-chip-icon svg { width: 100%; height: 100%; display: block; }
+.rb-chip-icon .emoji-icon { font-size: 1.05em; vertical-align: 0; }
+
+.rb-chip-biscuit {
+  background: linear-gradient(180deg, #fff8e2, #f5d38c);
+  border: max(1.5px, .14rem) solid #b47733;
+  color: #5e3515;
+  box-shadow: inset 0 1px #fffdf2, 0 .14rem #8f5b22;
+}
+.rb-chip-cake {
+  background: linear-gradient(180deg, #fff3f7, #ffb9cf);
+  border: max(1.5px, .14rem) solid #c24e73;
+  color: #6f203b;
+  box-shadow: inset 0 1px #ffffff, 0 .14rem #973756;
+}
+.rb-chip-starlight {
+  background: linear-gradient(108deg, #ffe0f2, #fff4c6 38%, #ccf7e9 70%, #d8e9ff);
+  border: max(1.5px, .14rem) solid #8869cf;
+  color: #3f206e;
+  box-shadow: inset 0 1px #ffffff, 0 .14rem #684ca8, 0 0 .55rem rgba(176, 140, 255, .55);
+}
+
+/* ================= 查看战场时的返回抽卡浮条 ================= */
+#blessingResumeBtn {
+  position: absolute;
+  z-index: 26;
+  left: 50%;
+  top: calc(max(.9rem, env(safe-area-inset-top)) + 6.1rem);
+  transform: translateX(-50%);
+  padding: clamp(6px, .55rem, 11px) clamp(14px, 1.3rem, 24px);
+  border-radius: 999px;
+  font-size: clamp(12px, 1.05rem, 17px);
+  font-weight: 900;
+  letter-spacing: .04em;
+  color: #5d3010;
+  background: linear-gradient(180deg, #fff4be, #f7c55c);
+  border: 2px solid #ba731b;
+  box-shadow: inset 0 2px #fffde6, 0 .25rem #965712, 0 0 1.2rem rgba(255, 214, 108, .65);
+  animation: rb-pulse-btn 2s ease-in-out infinite;
+}
+#blessingResumeBtn[hidden] { display: none; }
+#blessingResumeBtn[data-tier="cake"] {
+  background: linear-gradient(180deg, #fff0f5, #ffb0c9);
+  border-color: #bd4a70;
+  color: #6b1d39;
+  box-shadow: inset 0 2px #fff, 0 .25rem #923352, 0 0 1.2rem rgba(255, 148, 186, .65);
+}
+#blessingResumeBtn[data-tier="starlight"] {
+  background: linear-gradient(108deg, #ffd8ee, #fff3bf 35%, #cbf8ea 68%, #d4e8ff);
+  border-color: #8464cc;
+  color: #3a1d69;
+  box-shadow: inset 0 2px #fff, 0 .25rem #6246a3, 0 0 1.4rem rgba(174, 138, 255, .75);
+}
+
+/* ================= 弹窗遮罩（星夜王庭暮紫柔光） ================= */
+#blessingOverlay {
+  position: absolute;
+  z-index: 44;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background:
+    radial-gradient(ellipse 68% 54% at 50% 16%, rgba(255, 232, 168, .18), transparent 62%),
+    radial-gradient(ellipse 80% 68% at 50% 88%, rgba(170, 128, 240, .20), transparent 72%),
+    linear-gradient(180deg, rgba(33, 27, 56, .84) 0%, rgba(45, 36, 74, .81) 54%, rgba(29, 24, 50, .88) 100%);
+  backdrop-filter: blur(5px);
+}
+#blessingOverlay.hidden { display: none; }
+
+.rb-modal {
+  width: min(68rem, 1020px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff8e6;
+}
+.rb-gallery-modal {
+  height: min(56rem, 94%);
+  max-height: 100%;
+  justify-content: flex-start;
+  overflow: hidden;
+  padding: clamp(10px, 1.15rem, 22px) clamp(12px, 1.4rem, 26px);
+  border-radius: 1.6rem;
+  background: linear-gradient(180deg, rgba(46, 37, 78, .92), rgba(33, 28, 58, .95));
+  border: 2px solid rgba(255, 226, 152, .45);
+  box-shadow: inset 0 1px rgba(255, 255, 255, .22), 0 1rem 2.6rem rgba(14, 10, 30, .55);
+}
+
+/* ================= 标题区 ================= */
+.rb-header {
+  text-align: center;
+  flex: none;
+}
+.rb-eyebrow {
+  font-size: clamp(10px, .82rem, 13px);
+  font-weight: 850;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: #f7da92;
+}
+.rb-heading {
+  margin: .18rem 0 0;
+  font-size: clamp(22px, 2.5rem, 42px);
+  font-weight: 950;
+  letter-spacing: .1em;
+  line-height: 1.15;
+  color: #fff6d2;
+  text-shadow: 0 2px 0 #8a561e, 0 0 20px rgba(255, 214, 110, .48);
+  display: inline-flex;
+  align-items: center;
+  gap: .5em;
+}
+.rb-heading-sm {
+  font-size: clamp(18px, 1.85rem, 30px);
+}
+.rb-heading > span:first-child,
+.rb-heading > span:last-child { font-size: .7em; }
+.rb-sub {
+  margin: .3rem 0 0;
+  font-size: clamp(12px, 1rem, 16px);
+  font-weight: 700;
+  color: rgba(244, 238, 255, .86);
+}
+.rb-sub strong { color: #ffe799; }
+
+/* ================= 三选一排布 ================= */
+.rb-cards-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 19.5rem));
+  justify-content: center;
+  gap: clamp(12px, 1.65rem, 28px);
+  margin-top: clamp(22px, 2.3rem, 38px);
+  padding-inline: 4px;
+}
+
+/* ================= 糖果烘焙屋卡牌骨架 ================= */
+.rb-card {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: clamp(16px, 1.5rem, 24px);
+  padding: clamp(3px, .32rem, 5px);
+  user-select: none;
+  transition: transform .2s cubic-bezier(.22, 1, .36, 1), box-shadow .22s ease;
+}
+.rb-card[role="button"] { cursor: pointer; }
+.rb-card[role="button"]:hover { transform: translateY(-7px) scale(1.022); }
+.rb-card[role="button"]:active { transform: translateY(-2px) scale(.995); }
+.rb-card[role="button"]:focus-visible { outline: 3px solid #ffe48a; outline-offset: 4px; }
+
+.rb-card.rb-entering {
+  animation: rb-deal .5s cubic-bezier(.2, .9, .28, 1.06) both;
+  animation-delay: var(--rb-delay, 0ms);
+}
+
+.rb-crest {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 6px rgba(38, 20, 48, .32));
+  transition: transform .22s ease;
+}
+.rb-crest svg { display: block; width: 100%; height: auto; }
+.rb-card[role="button"]:hover .rb-crest { transform: translateX(-50%) translateY(-2px) scale(1.06); }
+
+.rb-face {
+  position: relative;
+  flex: 1;
+  border-radius: clamp(13px, 1.2rem, 19px);
+  padding: clamp(22px, 2.15rem, 36px) clamp(10px, 1.15rem, 20px) clamp(11px, 1.15rem, 18px);
+  min-height: clamp(255px, 24.5rem, 420px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  overflow: hidden;
+  isolation: isolate;
+}
+.rb-inner-frame {
+  position: absolute;
+  inset: clamp(5px, .5rem, 9px);
+  border-radius: clamp(9px, .9rem, 14px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.rb-tier-pill {
+  position: relative;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: .32em;
+  padding: clamp(2px, .2rem, 4px) clamp(9px, .85rem, 14px);
+  border-radius: 999px;
+  font-size: clamp(10px, .82rem, 13px);
+  font-weight: 900;
+  letter-spacing: .1em;
+  line-height: 1.25;
+  margin-bottom: clamp(7px, .85rem, 14px);
+}
+
+.rb-emblem-wrap {
+  position: relative;
+  z-index: 4;
+  width: clamp(52px, 5.2rem, 86px);
+  height: clamp(52px, 5.2rem, 86px);
+  display: grid;
+  place-items: center;
+  margin-bottom: clamp(6px, .8rem, 14px);
+  flex: none;
+}
+.rb-medallion {
+  position: relative;
+  z-index: 2;
+  width: clamp(46px, 4.6rem, 76px);
+  height: clamp(46px, 4.6rem, 76px);
+  display: grid;
+  place-items: center;
+  transition: transform .22s ease;
+}
+.rb-medallion > svg { width: 64%; height: 64%; display: block; }
+.rb-unit-emoji { font-size: clamp(26px, 2.7rem, 44px); line-height: 1; display: grid; place-items: center; }
+.rb-unit-emoji .emoji-icon { vertical-align: 0; }
+.rb-card[role="button"]:hover .rb-medallion { transform: scale(1.07); }
+
+.rb-card-name {
+  position: relative;
+  z-index: 4;
+  margin: 0;
+  font-size: clamp(15px, 1.38rem, 23px);
+  font-weight: 950;
+  letter-spacing: .04em;
+  line-height: 1.2;
+}
+.rb-divider {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: clamp(6px, .68rem, 12px) 0;
+}
+.rb-divider i { flex: 1; height: 2px; border-radius: 99px; display: block; }
+.rb-divider span { font-size: clamp(10px, .78rem, 12px); line-height: 1; }
+
+.rb-desc {
+  position: relative;
+  z-index: 4;
+  margin: 0;
+  padding: 0 3px;
+  font-size: clamp(11px, .9rem, 14.5px);
+  font-weight: 680;
+  line-height: 1.52;
+  min-height: clamp(46px, 4.4rem, 76px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+}
+.rb-desc strong { font-weight: 900; padding: 0 3px; border-radius: 4px; }
+
+.rb-cat-tag {
+  position: relative;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: clamp(6px, .6rem, 10px) 0 clamp(8px, .85rem, 14px);
+  padding: clamp(2px, .2rem, 4px) clamp(8px, .72rem, 12px);
+  border-radius: 999px;
+  font-size: clamp(10px, .78rem, 12.5px);
+  font-weight: 850;
+  white-space: nowrap;
+}
+.rb-cat-emoji { display: inline-grid; place-items: center; font-size: 1.05em; }
+.rb-cat-emoji .emoji-icon { vertical-align: 0; }
+
+.rb-pick-btn {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  margin-top: auto;
+  padding: clamp(6px, .62rem, 11px) 12px;
+  border-radius: clamp(9px, .82rem, 13px);
+  font-size: clamp(12px, 1rem, 16px);
+  font-weight: 950;
+  letter-spacing: .08em;
+  transition: transform .13s ease, filter .14s ease;
+}
+.rb-card[role="button"]:hover .rb-pick-btn { filter: brightness(1.04); }
+.rb-card[role="button"]:active .rb-pick-btn { transform: translateY(2px); }
+
+/* ================= 一阶：黄油曲奇（biscuit） ================= */
+.rb-tier-biscuit {
+  background: repeating-linear-gradient(135deg, #e7b56c 0 11px, #f4cc8a 11px 22px);
+  box-shadow: 0 0 0 2.5px #9b642c, 0 clamp(4px, .45rem, 7px) 0 #8a5522, 0 14px 26px rgba(66, 36, 12, .34);
+}
+.rb-tier-biscuit[role="button"]:hover {
+  box-shadow: 0 0 0 2.5px #ffe9aa, 0 clamp(5px, .52rem, 8px) 0 #8a5522, 0 0 26px rgba(255, 214, 120, .5), 0 18px 34px rgba(66, 36, 12, .42);
+}
+.rb-tier-biscuit .rb-crest { top: clamp(-24px, -1.55rem, -18px); width: clamp(42px, 3.6rem, 58px); }
+.rb-tier-biscuit .rb-face {
+  background: radial-gradient(ellipse 95% 58% at 50% 10%, #fffef8 0%, #fff4dc 58%, #fae3b8 100%);
+  box-shadow: inset 0 2px 0 #ffffff;
+}
+.rb-tier-biscuit .rb-inner-frame { border: 2px dashed rgba(196, 134, 68, .55); }
+.rb-tier-biscuit .rb-tier-pill {
+  background: #ffefc7;
+  border: 1.5px solid #c98c44;
+  color: #754416;
+  box-shadow: 0 2px 0 rgba(160, 102, 40, .26);
+}
+.rb-tier-biscuit .rb-medallion {
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #fff1cf 70%, #f1cb88 100%);
+  border: 2.5px solid #c78b44;
+  box-shadow: 0 0 0 3px #fff8e8, 0 4px 10px rgba(138, 86, 32, .22);
+}
+.rb-tier-biscuit .rb-card-name { color: #5f3616; text-shadow: 0 1px 0 #fffbe8; }
+.rb-tier-biscuit .rb-divider i { background: linear-gradient(90deg, transparent, #d49a55, transparent); }
+.rb-tier-biscuit .rb-divider span { color: #c7833a; }
+.rb-tier-biscuit .rb-desc { color: #6e4626; }
+.rb-tier-biscuit .rb-desc strong { color: #a64a0a; background: rgba(247, 198, 114, .46); }
+.rb-tier-biscuit .rb-cat-tag { background: rgba(214, 152, 77, .17); border: 1px solid rgba(196, 132, 60, .38); color: #7d4c1f; }
+.rb-tier-biscuit .rb-pick-btn {
+  background: linear-gradient(180deg, #fff5cf, #f3c876);
+  border: 2px solid #ba7c32;
+  color: #5b3211;
+  box-shadow: inset 0 2px 0 #fffce8, 0 4px 0 #996120;
+}
+.rb-sprinkle { position: absolute; width: 10px; height: 4px; border-radius: 99px; z-index: 3; pointer-events: none; opacity: .88; }
+.rb-sprinkle.s1 { top: 20px; left: 18px; background: #ff8fb1; transform: rotate(-28deg); }
+.rb-sprinkle.s2 { top: 28px; right: 18px; background: #7cc8ff; transform: rotate(35deg); }
+.rb-sprinkle.s3 { top: 92px; left: 15px; background: #8fe0a6; transform: rotate(52deg); }
+.rb-sprinkle.s4 { top: 96px; right: 16px; background: #ffd65c; transform: rotate(-42deg); }
+
+/* ================= 二阶：奶油蛋糕（cake） ================= */
+.rb-tier-cake {
+  background: linear-gradient(160deg, #ffd4e3 0%, #ff9ab8 46%, #e86c91 100%);
+  box-shadow: 0 0 0 2.5px #a63d60, 0 clamp(4px, .45rem, 7px) 0 #8d304f, 0 0 24px rgba(255, 148, 184, .42), 0 14px 28px rgba(78, 24, 44, .36);
+}
+.rb-tier-cake[role="button"]:hover {
+  box-shadow: 0 0 0 2.5px #ffe5ef, 0 clamp(5px, .52rem, 8px) 0 #8d304f, 0 0 36px rgba(255, 158, 194, .7), 0 18px 36px rgba(78, 24, 44, .44);
+}
+.rb-tier-cake .rb-crest { top: clamp(-31px, -2.05rem, -24px); width: clamp(56px, 4.8rem, 78px); }
+.rb-tier-cake .rb-face {
+  background: linear-gradient(180deg, #fff5f8 0%, #ffe6ef 48%, #ffda9e 100%);
+  box-shadow: inset 0 2px 0 #ffffff;
+}
+.rb-icing {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  width: 100%;
+  height: clamp(46px, 4.4rem, 74px);
+  z-index: 2;
+  pointer-events: none;
+}
+.rb-tier-cake .rb-inner-frame {
+  border: 1.8px solid rgba(214, 102, 138, .44);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .74);
+}
+.rb-tier-cake .rb-tier-pill {
+  background: linear-gradient(180deg, #fff4c6, #ffc4d8);
+  border: 1.5px solid #c9587c;
+  color: #7a2342;
+  box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(168, 60, 94, .3);
+}
+.rb-tier-cake .rb-medallion {
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #ffffff, #fff2d4 65%, #ffc7da 100%);
+  border: 2.5px solid #d15b81;
+  box-shadow: 0 0 0 3.5px #fff8fb, 0 0 0 5.5px rgba(255, 186, 209, .55), 0 5px 12px rgba(145, 52, 82, .22);
+}
+.rb-tier-cake.rb-exclusive .rb-medallion {
+  background: radial-gradient(circle at 35% 26%, #ffffff, #fff5cc 60%, #ffd078 100%);
+  border-color: #cf7d24;
+  box-shadow: 0 0 0 3.5px #fffdf2, 0 0 0 5.5px rgba(255, 204, 106, .62), 0 5px 12px rgba(145, 78, 22, .24);
+}
+.rb-tier-cake .rb-card-name { color: #6e243e; text-shadow: 0 1px 0 rgba(255, 255, 255, .92); }
+.rb-tier-cake .rb-divider i { background: linear-gradient(90deg, transparent, #e07294, #f0b254, transparent); }
+.rb-tier-cake .rb-divider span { color: #d6557e; }
+.rb-tier-cake .rb-desc { color: #683346; }
+.rb-tier-cake .rb-desc strong { color: #b52456; background: rgba(255, 182, 206, .48); }
+.rb-tier-cake .rb-cat-tag { background: rgba(224, 102, 142, .16); border: 1px solid rgba(209, 91, 129, .4); color: #8c3151; }
+.rb-tier-cake.rb-exclusive .rb-cat-tag {
+  background: linear-gradient(90deg, #fff1ba, #ffd6e6);
+  border-color: #cc7924;
+  color: #70330b;
+}
+.rb-tier-cake .rb-pick-btn {
+  background: linear-gradient(180deg, #fff3b5 0%, #ffc46b 100%);
+  border: 2px solid #c47427;
+  color: #632c10;
+  box-shadow: inset 0 2px 0 #fffce2, 0 4px 0 #9f591a;
+}
+.rb-tier-cake .rb-face::after {
+  content: "";
+  position: absolute;
+  inset: -30% -90%;
+  background: linear-gradient(112deg, transparent 43%, rgba(255, 255, 255, .58) 50%, transparent 57%);
+  animation: rb-sweep 4.8s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* ================= 三阶：琉璃星糖（starlight） ================= */
+.rb-tier-starlight {
+  background: linear-gradient(135deg, #ff98cb, #ffe27c, #88f4cf, #7fd0ff, #cca0ff);
+  background: conic-gradient(from var(--rb-prism), #ff98cb, #ffe27c, #88f4cf, #7fd0ff, #cca0ff, #ff98cb);
+  animation: rb-prism-spin 6.2s linear infinite;
+  box-shadow: 0 0 0 2.5px #6f52b3, 0 clamp(4px, .45rem, 7px) 0 #5b4099, 0 0 28px rgba(178, 142, 255, .52), 0 0 48px rgba(132, 218, 255, .3);
+}
+.rb-tier-starlight[role="button"]:hover {
+  box-shadow: 0 0 0 2.5px #ffffff, 0 clamp(5px, .52rem, 8px) 0 #5b4099, 0 0 38px rgba(255, 165, 222, .68), 0 0 58px rgba(124, 216, 255, .52);
+}
+.rb-tier-starlight .rb-crest { top: clamp(-34px, -2.35rem, -27px); width: clamp(68px, 6rem, 96px); }
+.rb-tier-starlight .rb-face {
+  background: linear-gradient(145deg, #fff3fb 0%, #f2efff 32%, #eaf8ff 64%, #fff8e6 100%);
+  box-shadow: inset 0 2px 0 #ffffff;
+}
+.rb-facets {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: .56;
+  background:
+    linear-gradient(30deg, rgba(255, 255, 255, .58) 0 18%, transparent 18.4%),
+    linear-gradient(150deg, rgba(255, 255, 255, .48) 0 20%, transparent 20.4%),
+    linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, .35) 42.5% 51%, transparent 51.5%);
+  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .45) 55%, transparent 82%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .45) 55%, transparent 82%);
+}
+.rb-read-veil {
+  position: absolute;
+  left: 8px; right: 8px;
+  top: 38%; bottom: 16%;
+  border-radius: 18px;
+  background: radial-gradient(ellipse 96% 85% at 50% 56%, rgba(255, 255, 255, .86) 0%, rgba(255, 255, 255, .58) 64%, rgba(255, 255, 255, 0) 100%);
+  z-index: 2;
+  pointer-events: none;
+}
+.rb-tier-starlight .rb-inner-frame {
+  border: 2px solid rgba(154, 122, 224, .48);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .85);
+}
+.rb-tier-starlight .rb-tier-pill {
+  background: linear-gradient(95deg, #ffe0f2, #fff4c4, #ccf8e8, #daeaff);
+  border: 1.5px solid #8f6fd4;
+  color: #46217a;
+  box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 rgba(120, 88, 194, .35);
+}
+.rb-halo {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: conic-gradient(#ff98cb, #ffe27c, #88f4cf, #7fd0ff, #cca0ff, #ff98cb);
+  opacity: .52;
+  filter: blur(5px);
+  animation: rb-spin-slow 9s linear infinite;
+  pointer-events: none;
+}
+.rb-tier-starlight .rb-medallion {
+  border-radius: clamp(13px, 1.35rem, 21px);
+  transform: rotate(45deg) scale(.9);
+  background: linear-gradient(135deg, #ffffff, #f3ebff 50%, #e2f5ff 100%);
+  border: 2.5px solid #8e6fd4;
+  box-shadow: inset 0 2px 0 #ffffff, 0 0 0 3.5px rgba(255, 255, 255, .92), 0 0 16px rgba(164, 132, 255, .48);
+}
+.rb-tier-starlight .rb-medallion > svg { transform: rotate(-45deg); }
+.rb-tier-starlight[role="button"]:hover .rb-medallion { transform: rotate(45deg) scale(.98); }
+.rb-tier-starlight .rb-card-name { color: #3c1f69; text-shadow: 0 1px 0 rgba(255, 255, 255, .95); }
+.rb-tier-starlight .rb-divider i { background: linear-gradient(90deg, transparent, #f08cc8, #7bcaff, #a884f5, transparent); }
+.rb-tier-starlight .rb-divider span { color: #844ed4; }
+.rb-tier-starlight .rb-desc { color: #47306b; }
+.rb-tier-starlight .rb-desc strong { color: #7c24b8; background: linear-gradient(90deg, rgba(255, 184, 224, .45), rgba(165, 224, 255, .45)); }
+.rb-tier-starlight .rb-cat-tag {
+  background: linear-gradient(90deg, rgba(255, 182, 224, .26), rgba(154, 222, 255, .26));
+  border: 1px solid rgba(145, 114, 214, .48);
+  color: #522e8a;
+}
+.rb-tier-starlight .rb-pick-btn {
+  background: linear-gradient(108deg, #ffd4ec 0%, #fff2be 32%, #caf7e8 64%, #cfe6ff 84%, #e5ceff 100%);
+  border: 2px solid #8868cf;
+  color: #3c1f6b;
+  box-shadow: inset 0 2px 0 #ffffff, 0 4px 0 #694ca8;
+}
+.rb-tier-starlight .rb-face::after {
+  content: "";
+  position: absolute;
+  inset: -30% -90%;
+  background: linear-gradient(110deg, transparent 41%, rgba(255, 255, 255, .78) 50%, transparent 59%);
+  animation: rb-sweep 3.8s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 5;
+}
+.rb-twk { position: absolute; z-index: 6; pointer-events: none; animation: rb-twinkle 2.4s ease-in-out infinite; }
+.rb-twk.t1 { top: 20px; left: 16px; font-size: 13px; color: #ff8dc7; }
+.rb-twk.t2 { top: 38px; right: 16px; font-size: 14px; color: #67c4ff; animation-delay: .7s; }
+.rb-twk.t3 { top: 96px; left: 14px; font-size: 11px; color: #9c74f0; animation-delay: 1.3s; }
+.rb-twk.t4 { top: 102px; right: 18px; font-size: 12px; color: #f6b93b; animation-delay: 1.8s; }
+
+/* ================= 底部提示与查看战场按钮 ================= */
+.rb-footer {
+  margin-top: clamp(10px, 1.1rem, 20px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 16px;
+  flex: none;
+}
+.rb-footer-tip {
+  font-size: clamp(10.5px, .85rem, 13.5px);
+  font-weight: 700;
+  color: rgba(248, 228, 178, .82);
+  text-align: center;
+}
+.rb-peek-btn, .rb-close-btn, .rb-tab, .rb-mini-btn {
+  border-radius: 999px;
+  font-weight: 850;
+  cursor: pointer;
+  transition: transform .14s ease, background .15s ease, filter .15s ease;
+}
+.rb-peek-btn {
+  padding: clamp(4px, .35rem, 7px) clamp(12px, 1rem, 18px);
+  font-size: clamp(11px, .86rem, 13.5px);
+  background: rgba(255, 248, 232, .14);
+  border: 1.5px solid rgba(255, 232, 178, .48);
+  color: #fff4d2;
+}
+.rb-peek-btn:hover { background: rgba(255, 248, 232, .24); transform: translateY(-1px); }
+
+/* ================= 图鉴模式 ================= */
+.rb-gallery-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+}
+.rb-close-btn {
+  padding: clamp(5px, .45rem, 9px) clamp(14px, 1.15rem, 22px);
+  font-size: clamp(12px, .95rem, 15px);
+  background: linear-gradient(180deg, #fff1ad, #f4c668);
+  border: 2px solid #c2802e;
+  color: #5e3210;
+  box-shadow: inset 0 1px #fffde2, 0 3px #9c611b;
+}
+.rb-tabs {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(5px, .45rem, 8px);
+  margin-top: clamp(8px, .75rem, 14px);
+  flex: none;
+}
+.rb-tab {
+  padding: clamp(4px, .38rem, 7px) clamp(10px, .9rem, 16px);
+  font-size: clamp(11px, .86rem, 14px);
+  background: rgba(255, 248, 232, .1);
+  border: 1.5px solid rgba(255, 232, 178, .28);
+  color: rgba(255, 245, 222, .85);
+}
+.rb-tab.active {
+  background: linear-gradient(180deg, #fff3c0, #f5ca6e);
+  border-color: #c9862c;
+  color: #5a3010;
+}
+.rb-gallery-toolbar {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: clamp(8px, .7rem, 12px);
+  flex: none;
+}
+.rb-gallery-toolbar[hidden] { display: none; }
+.rb-mini-btn {
+  padding: clamp(3px, .3rem, 6px) clamp(10px, .82rem, 14px);
+  font-size: clamp(11px, .82rem, 13px);
+  background: rgba(255, 255, 255, .1);
+  border: 1.5px solid rgba(255, 236, 190, .3);
+  color: #fff3d4;
+}
+.rb-mini-btn.active {
+  background: rgba(255, 232, 162, .28);
+  border-color: #ffe08a;
+  color: #fffbe8;
+}
+
+.rb-scroll {
+  width: 100%;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  padding: clamp(26px, 2.4rem, 38px) 6px 14px;
+}
+.rb-scroll .rb-cards-row { margin-top: 4px; }
+.rb-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: clamp(26px, 2.2rem, 36px) clamp(12px, 1.1rem, 20px);
+  align-items: stretch;
+}
+.rb-gallery-grid .rb-face {
+  min-height: clamp(220px, 19.5rem, 310px);
+  padding-bottom: clamp(10px, .9rem, 15px);
+}
+
+#game-shell.blessing-gallery-open { touch-action: pan-y; }
+
+/* ================= 手机横屏紧凑适配（844×390 等矮屏） ================= */
+@media (max-height: 480px) {
+  #blessingOverlay { padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left)); }
+  .rb-eyebrow { display: none; }
+  .rb-heading { font-size: 19px; margin: 0; }
+  .rb-sub { font-size: 11px; margin-top: 2px; }
+  .rb-cards-row {
+    grid-template-columns: repeat(3, minmax(0, 260px));
+    gap: 10px;
+    margin-top: 26px;
+  }
+  .rb-face {
+    min-height: 226px;
+    padding: 16px 9px 9px;
+  }
+  .rb-tier-biscuit .rb-crest { top: -15px; width: 36px; }
+  .rb-tier-cake .rb-crest { top: -20px; width: 48px; }
+  .rb-tier-starlight .rb-crest { top: -22px; width: 60px; }
+  .rb-icing { height: 36px; }
+  .rb-tier-pill { padding: 1px 8px; font-size: 10px; margin-bottom: 4px; }
+  .rb-emblem-wrap { width: 44px; height: 44px; margin-bottom: 4px; }
+  .rb-medallion { width: 40px; height: 40px; }
+  .rb-unit-emoji { font-size: 23px; }
+  .rb-card-name { font-size: 14px; }
+  .rb-divider { margin: 4px 0; }
+  .rb-desc { font-size: 10.5px; line-height: 1.36; min-height: 42px; }
+  .rb-cat-tag { margin: 4px 0 6px; padding: 1px 7px; font-size: 10px; }
+  .rb-pick-btn { padding: 5px 8px; font-size: 12px; border-radius: 9px; }
+  .rb-footer { margin-top: 7px; flex-wrap: nowrap; gap: 10px; }
+  .rb-footer-tip { font-size: 10.5px; white-space: nowrap; }
+  .rb-peek-btn { padding: 3px 11px; font-size: 10.5px; white-space: nowrap; }
+  .rb-gallery-modal { height: 98%; padding: 8px 12px; }
+  .rb-gallery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 10px; }
+  .rb-gallery-grid .rb-face { min-height: 196px; }
+}
+
+@keyframes rb-deal {
+  0% { opacity: 0; transform: translateY(22px) scale(.9); }
+  72% { opacity: 1; transform: translateY(-3px) scale(1.015); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes rb-prism-spin { to { --rb-prism: 475deg; } }
+@keyframes rb-spin-slow { to { transform: rotate(360deg); } }
+@keyframes rb-sweep {
+  0%, 56% { transform: translateX(-68%); opacity: 0; }
+  68% { opacity: 1; }
+  94% { transform: translateX(68%); opacity: 1; }
+  100% { transform: translateX(68%); opacity: 0; }
+}
+@keyframes rb-twinkle {
+  0%, 100% { opacity: .35; transform: scale(.76); }
+  50% { opacity: 1; transform: scale(1.16); }
+}
+@keyframes rb-pulse-btn {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(1.03); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rb-card.rb-entering,
+  .rb-tier-cake .rb-face::after,
+  .rb-tier-starlight,
+  .rb-tier-starlight .rb-face::after,
+  .rb-halo,
+  .rb-twk,
+  #blessingResumeBtn { animation: none !important; }
+}

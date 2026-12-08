@@ -119,6 +119,24 @@
       "embedded_in_html": false,
       "bytes": 5064,
       "sha256": "764EFF0E80E094E13FDA277D4348E7CA2E5A2EFD014ACB4B579D04073AF0CF1A"
+    },
+    {
+      "type": "script",
+      "source": "js/blessing.js",
+      "publicPath": "js/blessing.js",
+      "source_reference_count": 1,
+      "embedded_in_html": false,
+      "bytes": 38445,
+      "sha256": "88330A9A894410D94E6A49519D86FAF6656C08CE88753523193A5099287CA24C"
+    },
+    {
+      "type": "stylesheet",
+      "source": "css/blessing.css",
+      "publicPath": "css/blessing.css",
+      "source_reference_count": 1,
+      "embedded_in_html": false,
+      "bytes": 25790,
+      "sha256": "1C6A191A872D655546E3B2B89C56AF65A9B1DA3D126ADB8D9F1FBA40047A6665"
     }
   ],
   "fonts": [
