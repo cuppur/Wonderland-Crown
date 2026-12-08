@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>奇境王冠</title>
 <!-- UI decision: pastel fairy-tale HUD with cards/coins below, tactics at lower left, and all controls outside the road-safe battle zone. -->
-<link rel="stylesheet" href="./css/style.css?v=duration-slider" />
+<link rel="stylesheet" href="./css/style.css?v=duration-slider-2" />
 <link rel="stylesheet" href="./css/blessing.css?v=blessings-20261209" />
 <link rel="preload" as="image" href="./assets/emoji/mobile-emoji-atlas.png?v=20261128-phone2" />
 </head>
@@ -90,7 +90,7 @@
             <div class="duration-rail" aria-hidden="true"><i class="duration-fill"></i><i class="duration-gem">✦</i></div>
             <input id="durationRange" type="range" min="1" max="11" step="1" value="5" aria-valuetext="5 分钟">
           </div>
-          <div class="duration-scale" aria-hidden="true"><span>1 分钟</span><span>∞ 无限</span></div>
+          <div class="duration-scale" aria-hidden="true"><span>1 分钟</span><span>5 分钟</span><span>10 分钟</span><span>∞</span></div>
         </div>
         <div class="menu-row"><button id="startBtn" disabled class="primary">进入战场</button><button id="testMatchBtn" disabled class="secondary">三路测试</button><button id="menuBlessingBtn" class="secondary">王权赐福图鉴</button><button id="menuReportBtn" class="secondary">查看单位成本价值</button></div>
         <div class="tips">操作：按住卡牌拖到任意道路位置部署，也保留“点击卡牌→点击道路”。魔力药水要拖到一张卡牌上，强化该卡牌下一次部署的单位；爆裂炮阵可点击或拖到目标道路。<br>越过中线可为己方染亮王冠。双方贡献相抵，冠线全蓝或全红时，获胜方随机获得一种王冠效果。</div>
@@ -716,7 +716,7 @@ async function enterMobileMode(){if(!mobilePerformanceMode)return;audio.ensureCo
 document.addEventListener('fullscreenchange',updateMobileLayout);
 $('#mobileModeBtn').addEventListener('click',enterMobileMode);$('#mobileEnterBtn').addEventListener('click',enterMobileMode);
 document.addEventListener('pointerdown',()=>{if(mobilePerformanceMode)enterMobileMode();else audio.ensureContext();},{once:true,capture:true});
-let mobileTouchActive=false;shell.addEventListener('touchstart',()=>{mobileTouchActive=true},{passive:true});shell.addEventListener('touchmove',e=>{const reportScrollTarget=e.target instanceof Element&&e.target.closest('#reportPanel,.blessing-scroll');if(mobileTouchActive&&!reportScrollTarget)e.preventDefault()},{passive:false});shell.addEventListener('touchend',()=>{mobileTouchActive=false},{passive:true});shell.addEventListener('touchcancel',()=>{mobileTouchActive=false},{passive:true});
+let mobileTouchActive=false;shell.addEventListener('touchstart',()=>{mobileTouchActive=true},{passive:true});shell.addEventListener('touchmove',e=>{const reportScrollTarget=e.target instanceof Element&&e.target.closest('#reportPanel,.blessing-scroll,#durationRange');if(mobileTouchActive&&!reportScrollTarget)e.preventDefault()},{passive:false});shell.addEventListener('touchend',()=>{mobileTouchActive=false},{passive:true});shell.addEventListener('touchcancel',()=>{mobileTouchActive=false},{passive:true});
 document.addEventListener('contextmenu',e=>{if(mobilePerformanceMode)e.preventDefault()});document.addEventListener('gesturestart',e=>{if(mobilePerformanceMode)e.preventDefault()},{passive:false});document.addEventListener('selectstart',e=>{if(mobilePerformanceMode)e.preventDefault()});
 if(mobilePerformanceMode){updateMobileLayout();setTimeout(()=>enterMobileMode(),0);}
 
@@ -843,6 +843,30 @@ function syncDuration(){
   durationRange.setAttribute('aria-valuetext',label);
 }
 durationRange.addEventListener('input',syncDuration);
+const durationRail=$('.duration-rail');
+function dragDuration(event){
+  const {left,width}=durationRail.getBoundingClientRect();
+  const min=Number(durationRange.min),max=Number(durationRange.max);
+  const step=clamp((event.clientX-left)/width,0,1);
+  durationRange.valueAsNumber=min+Math.round(step*(max-min));
+  syncDuration();
+}
+durationRange.addEventListener('pointerdown',event=>{
+  if(!event.isPrimary||event.button!==0)return;
+  event.preventDefault();
+  durationRange.focus({preventScroll:true});
+  durationRange.setPointerCapture(event.pointerId);
+  durationPicker.classList.add('dragging');
+  dragDuration(event);
+});
+durationRange.addEventListener('pointermove',event=>{
+  if(durationRange.hasPointerCapture(event.pointerId))dragDuration(event);
+});
+durationRange.addEventListener('pointerup',event=>{
+  if(durationRange.hasPointerCapture(event.pointerId))dragDuration(event);
+});
+durationRange.addEventListener('lostpointercapture',()=>durationPicker.classList.remove('dragging'));
+
 syncDuration();
 $('#startBtn').addEventListener('click',()=>{game.mode=$('.mode-option.active').dataset.mode;game.duration=durationRange.value===durationRange.max?Infinity:durationRange.valueAsNumber*60;game.start({openBlessing:true});enterMobileMode()});
 $('#testMatchBtn').addEventListener('click',()=>{game.mode='straight';game.testCrownEnabled=false;game.testGuardCannonsEnabled=false;game.start();enterMobileMode();});
