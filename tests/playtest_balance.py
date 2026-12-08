@@ -190,6 +190,7 @@ try:
             assert page.locator('#restartBtn').is_visible()
             page.screenshot(path=str(OUT / f'match-report-{width}.png'))
         page.locator('#restartBtn').click()
+        page.locator('#blessingOverlay .rb-card').first.click()
         assert page.locator('#resultOverlay').is_hidden()
         page.evaluate("__balance.game.end()")
         assert page.locator('#matchStats tr').evaluate_all('rows=>rows.slice(1).map(row=>Array.from(row.cells,cell=>cell.textContent).slice(1))') == [

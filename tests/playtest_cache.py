@@ -18,6 +18,7 @@ try:
   browser=pw.chromium.launch(headless=True)
   for width,height,dpr in [(1920,1080,2),(844,390,3),(1024,768,2)]:
    page=browser.new_page(viewport={'width':width,'height':height},device_scale_factor=dpr);page.on('pageerror',lambda e:errors.append(str(e)));page.add_init_script('window.requestAnimationFrame=()=>1;');page.route('**/index.html?test=1',lambda r:r.fulfill(status=200,content_type='text/html',body=html));page.goto(f'http://127.0.0.1:{server.server_port}/index.html?test=1')
+   page.wait_for_function('!!window.__cache && !!window.__QJWG_TEST__')
    for mode in ['cross']:
     result=page.evaluate("""mode=>{const g=__cache.game;g.mode=mode;g.start();g.render();const bg=g.staticBg,oldWalls=[g.wallCache.player.canvas,g.wallCache.enemy.canvas];let calls=0;const original=CandyField.background;CandyField.background=(...a)=>{calls++;return original(...a)};const t=performance.now();for(let i=0;i<3;i++){g.start();g.render();}const ms=performance.now()-t;CandyField.background=original;const reused=bg===g.staticBg&&oldWalls[0]===g.wallCache.player.canvas&&oldWalls[1]===g.wallCache.enemy.canvas;const main=gameCanvas.width*gameCanvas.height,dpr=gameCanvas.width/g.field.w;const rgbaMiB=4*(main+g.staticBg.width*g.staticBg.height+g.wallCache.player.canvas.width*g.wallCache.player.canvas.height+g.wallCache.enemy.canvas.width*g.wallCache.enemy.canvas.height)/1048576;
     // Compare alpha extents of a direct full-surface drawing with the cropped one.

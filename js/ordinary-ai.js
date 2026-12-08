@@ -79,7 +79,7 @@ class OrdinaryCommander {
   const cool=game.cool[this.side],armed=game.potionArmed[this.side];let best=null;
   for(const type of Object.keys(this.rules.units)){
    if(type===exclude||cool[type]>0||(armed&&armed!==type))continue;
-   const enhanced=armed===type||buff,cost=this.rules.units[type].cost+(buff&&!armed?this.rules.potion.cost:0);
+   const enhanced=armed===type||buff,cost=this.rules.units[type].cost+(buff&&!armed?game.potionCost(this.side):0);
    if(game.coins[this.side]+1e-9<cost)continue;
    let score=this.matchup(type,enhanced,lane)+this.roleBonus(type,enhanced,lane);
    if(support&&type==='deer'&&lane.ours.some(u=>u.type!=='deer'&&u.maxHp>=600))score+=1.1;
@@ -103,7 +103,7 @@ class OrdinaryCommander {
     let hits=0;
     const engaged=game.units.some(v=>!v.dead&&v.side===this.side&&Math.hypot(v.x-u.x,v.y-u.y)<u.range*game.laneScale(u.lane)+v.size*.35*game.unitScale());
     for(let i=0;i<this.rules.burst.shots;i++){
-     const q=i/(this.rules.burst.shots-1),t=this.side==='player'?q*.5:1-q*.5,blast=game.paths[info.lane].at(t);
+     const q=i/(this.rules.burst.shots-1),reach=game.has(this.side,'war_machine')?1:.5,t=this.side==='player'?q*reach:1-q*reach,blast=game.paths[info.lane].at(t);
      const predicted=game.paths[u.lane].at(clamp(u.t+(engaged?0:dir*u.speed/1070*(this.rules.fxTiming.burstLead+i*this.rules.fxTiming.burstStep)),.012,.988));
      if(Math.hypot(predicted.x-blast.x,predicted.y-blast.y)<radius)hits++;
     }
@@ -133,7 +133,7 @@ class OrdinaryCommander {
    if(game.useBurst(this.side,burst.lane)){this.phase='burst';this.wave=null;return;}
   }
   if(game.elapsed<3||game.elapsed-this.lastDeploy<2)return;
-  const canBuff=!game.potionArmed[this.side]&&skills.potion<=0&&coins>=this.rules.potion.cost+10;
+  const canBuff=!game.potionArmed[this.side]&&skills.potion<=0&&coins>=game.potionCost(this.side)+10;
   if(urgent||pressure){
    this.wave=null;
    // Saving for a clearing burst is safe only if it arrives before the threat.

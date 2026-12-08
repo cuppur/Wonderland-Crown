@@ -52,6 +52,32 @@ def assert_cards_inside_viewport(page, w: int, h: int) -> None:
         assert b["y"] >= 0 and b["y"] + b["h"] <= h + 2, (b, h)
 
 
+def verify_enemy_tray(page, device, count):
+    state = page.evaluate("__QJWG_TEST__.snapshot().blessing")
+    assert [c["tier"] for c in state["selected"]] == [c["tier"] for c in state["enemySelected"]]
+    tray = page.locator("#enemyBlessingTray")
+    assert tray.locator(".rb-chip").count() == count
+    for selector, edge in [("#blessingTray","left"),("#enemyBlessingTray","right")]:
+        assert page.locator(selector).evaluate("""(el, edge)=>{
+          const boxes=Array.from(el.children,chip=>chip.getBoundingClientRect());
+          return boxes.every((r,i)=>r.left>=0 && r.right<=innerWidth && r.bottom<=innerHeight &&
+              (!i || (r.top>=boxes[i-1].bottom && Math.abs(r[edge]-boxes[0][edge])<1)));
+        }""", edge)
+    assert len({c["id"] for c in state["enemySelected"]}) == count
+    assert tray.evaluate("""e=>{const r=e.getBoundingClientRect(),hint=document.querySelector('#actionHint').getBoundingClientRect();
+      return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight &&
+        (r.left>=hint.right || r.top>=hint.bottom || r.bottom<=hint.top);
+    }""")
+    page.screenshot(path=str(OUT / f"blessing-tray-{device}.png"))
+    tray.locator(".rb-chip").first.click()
+    assert page.locator('[aria-selected="true"]').inner_text().startswith("敌方已选")
+    assert page.locator("#blessingOverlay .rb-card-name").all_text_contents() == [c["name"] for c in state["enemySelected"]]
+    assert page.evaluate("__QJWG_TEST__.snapshot().state") == "paused"
+    page.screenshot(path=str(OUT / f"enemy-cards-{device}.png"))
+    page.locator("#blessingOverlay .rb-close-btn").click()
+    assert page.evaluate("__QJWG_TEST__.snapshot().state") == "playing"
+
+
 try:
     with sync_playwright() as pw:
         # ================= Desktop 1920x1080 =================
@@ -137,7 +163,7 @@ try:
         page2.on("pageerror", lambda e: errors.append(str(e)))
         patched_html = (ROOT / "index.html").read_text(encoding="utf-8").replace(
             "const game=new Game();",
-            "const game=new Game();game.updateAI=()=>{};",
+            "const game=new Game();window.blessingTestGame=game;window.blessingTestRules={units:UNIT_DATA,rules};game.updateAI=()=>{};",
         )
         page2.route("**/index.html?test=1", lambda r: r.fulfill(status=200, content_type="text/html", body=patched_html))
         page2.goto(URL)
@@ -159,7 +185,7 @@ try:
         page2.evaluate("__QJWG_TEST__.step(240)")
         assert page2.locator("#blessingOverlay").is_hidden()
         assert page2.evaluate("__QJWG_TEST__.snapshot().blessing.triggeredRounds") == 4
-        page2.screenshot(path=str(OUT / "blessing-tray-desktop.png"))
+        verify_enemy_tray(page2, "desktop", 4)
         passed("每 3 分钟触发后续赐福，累计满 4 次后不再弹出，已选徽章正确显示在左上角")
 
         # Verify selected chips open the '本局已选' tab cleanly
@@ -168,6 +194,10 @@ try:
         assert page2.locator("#blessingOverlay .rb-card").count() == 4
         page2.locator("#blessingOverlay .rb-close-btn").click()
         assert page2.evaluate("__QJWG_TEST__.snapshot().state") == "playing"
+        for side in ("player","enemy"):
+            ids = page2.evaluate((ROOT / "tests/blessing_scenarios.js").read_text(encoding="utf-8"),side)
+            assert set(ids) == set(page2.evaluate("__QJWG_TEST__.blessing.cards.map(c=>c.id)"))
+        passed("双方各 26 项战斗赐福逐卡验证通过")
         page2.close()
         passed("点击战场徽章可回看本局已选赐福，关闭后无缝恢复战斗")
         browser.close()
@@ -204,6 +234,10 @@ try:
         assert page.locator("#blessingOverlay").is_hidden()
         assert page.locator("#blessingTray .rb-chip").count() == 1
         passed("手机横屏 844×390 三阶卡片完整落屏无裁切，触控选卡后正常进入战斗")
+        for round_number in (2,3,4):
+            page.evaluate("r=>__QJWG_TEST__.blessing.openRound(r,'cake')", round_number)
+            page.locator("#blessingOverlay .rb-card").first.tap()
+        verify_enemy_tray(page, "phone", 4)
         context.close()
         browser.close()
 

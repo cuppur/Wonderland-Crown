@@ -6,19 +6,20 @@
 }
 
 /* ================= HUD 已选赐福徽章栏（左上血条下方） ================= */
-#blessingTray {
+:is(#blessingTray,#enemyBlessingTray) {
   position: absolute;
   z-index: 9;
   left: max(1.2rem, env(safe-area-inset-left));
   top: calc(max(.9rem, env(safe-area-inset-top)) + 5.7rem);
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: clamp(4px, .45rem, 8px);
   max-width: min(38rem, 42vw);
   pointer-events: auto;
 }
-#blessingTray[hidden] { display: none; }
+#enemyBlessingTray { left:auto;right:max(1.2rem,env(safe-area-inset-right));align-items:flex-end }
+:is(#blessingTray,#enemyBlessingTray)[hidden] { display: none; }
 
 .rb-chip {
   display: inline-flex;
@@ -32,6 +33,11 @@
   white-space: nowrap;
   cursor: pointer;
   transition: transform .15s ease, filter .15s ease;
+}
+/* Compact badges keep the vertical stacks inside the phone battlefield margins. */
+@media(max-height:540px),(max-width:1100px){
+ :is(#blessingTray,#enemyBlessingTray) .rb-chip-name{display:none}
+ :is(#blessingTray,#enemyBlessingTray) .rb-chip{min-width:28px;min-height:26px;justify-content:center}
 }
 .rb-chip:hover { transform: translateY(-1px); filter: brightness(1.05); }
 .rb-chip-icon {

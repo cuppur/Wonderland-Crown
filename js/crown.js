@@ -15,6 +15,7 @@ class CrownContest {
   this.awards={player:0,enemy:0};
   this.active=-1;
   this.remaining=0;
+  this.awardEffects=[];
   this.cooldown=0;
   this.storm=0;
   this.intro=0;
@@ -41,6 +42,8 @@ class CrownContest {
    if(unit.dead||(unit.t-.5)*sign<=0)continue;
    pressure[sign>0?0:1]+=unit.type==='ant'?this.rules.antWeight:1;
   }
+  if(game.has?.('player','crown_thirst'))pressure[0]*=1.2;
+  if(game.has?.('enemy','crown_thirst'))pressure[1]*=1.2;
   this.pressure=pressure;
   this.contested=pressure.some(Boolean);
   this.invasion=this.invasion.map((seen,i)=>seen||pressure[i]>0);
@@ -62,15 +65,25 @@ class CrownContest {
   this.active=Math.floor(Math.random()*this.rules.effects.length);
   this.effectIndex=this.active;
   this.intro=CROWN_INTRO_SECONDS;
-  if(this.active===4){
+  this.awardEffects=[this.active];
+  const dual=game.has?.(this.owner,'dual_sovereignty');
+  if(dual){
+   const others=this.rules.effects.map((_,i)=>i).filter(i=>i!==this.active);
+   this.awardEffects.push(others[Math.floor(Math.random()*others.length)]);
+  }
+  if(this.awardEffects.includes(4)){
    const target=game.towers[this.owner==='player'?'enemy':'player'];
    game.damageTower(target,target.maxHp*this.rules.lightning);
-   this.storm=2.3;this.active=-1;this.cooldown=this.rules.cooldown;
-  }else this.remaining=this.rules.duration;
+   this.storm=2.3;
+  }
+  this.active=this.awardEffects.find(i=>i!==4)??-1;
+  if(this.active>=0)this.remaining=this.rules.duration*(dual ? .7 : 1);
+  else this.cooldown=this.rules.cooldown;
  }
- attackRate(side){return this.active===2&&this.owner===side?this.rules.command:1}
- moveRate(side){return this.active===0&&this.owner!==side?this.rules.frost:this.attackRate(side)}
- regenRate(side){return this.active===1&&this.owner===side?this.rules.renew:1}
+ hasEffect(index){return this.active===index||(this.active>=0&&this.awardEffects.length===2&&this.awardEffects.includes(index)&&index!==4)}
+ attackRate(side){return this.hasEffect(2)&&this.owner===side?this.rules.command:1}
+ moveRate(side){return this.hasEffect(0)&&this.owner!==side?this.rules.frost:this.attackRate(side)}
+ regenRate(side){return this.hasEffect(1)&&this.owner===side?this.rules.renew:1}
  blueShare(){return Math.max(0,Math.min(1,.5+this.progress/200))}
  static outline(){
   if(this.path)return this.path;
@@ -96,9 +109,10 @@ class CrownContest {
   }
   const team=this.owner==='player'?'蓝方 · 曙光王庭':'红方 · 暮影王庭';
   const stage=this.intro>0?'onset':'active';
-  const effect=this.rules.effects[this.effectIndex];
-  const [icon,detail]=CROWN_ANNOUNCEMENTS[this.effectIndex];
-  if(banner.hidden||banner.dataset.effect!==String(this.effectIndex)||banner.dataset.side!==this.owner){
+  const indices=this.awardEffects.length?this.awardEffects:[this.effectIndex];
+  const effect=indices.map(i=>this.rules.effects[i]).join(" ＋ ");
+  const [icon]=CROWN_ANNOUNCEMENTS[this.effectIndex],detail=indices.map(i=>CROWN_ANNOUNCEMENTS[i][1]).join(" · ");
+  if(banner.querySelector(".crown-banner-name").textContent!==effect||banner.hidden||banner.dataset.effect!==String(this.effectIndex)||banner.dataset.side!==this.owner){
    banner.dataset.effect=this.effectIndex;
    banner.dataset.side=this.owner;
    banner.querySelector('.crown-banner-badge').textContent=icon;
@@ -114,6 +128,7 @@ class CrownContest {
   if(clock.textContent!==time)clock.textContent=time;
  }
  label(testMatch=false){
+  if(this.remaining>0&&this.awardEffects.length===2)return (this.owner==="player"?"蓝方":"红方")+" · "+this.awardEffects.map(i=>this.rules.effects[i]).join(" ＋ ")+" "+Math.ceil(this.remaining)+"s";
   if(this.storm>0)return this.rules.effects[4];
   if(this.remaining>0)return (this.owner==='player'?(testMatch?'蓝方':'我方'):(testMatch?'红方':'敌方'))+' · '+this.rules.effects[this.active]+' '+Math.ceil(this.remaining)+'s';
   if(this.cooldown>0)return '王冠休眠 '+Math.ceil(this.cooldown)+'s';
@@ -247,10 +262,15 @@ class CrownContest {
  }
  drawEffects(ctx,game,point,center,size){
   if(this.active<0)return;
+  const effects=this.awardEffects.length===2?this.awardEffects:[this.active];
+  for(const effect of effects)if(effect!==4)this.drawEffect(ctx,game,point,center,size,effect);
+ }
+ drawEffect(ctx,game,point,center,size,effect){
+  if(effect<0)return;
   const time=game.elapsed;
   const scale=size/60;
   const emphasis=this.intro>0?1+this.intro/CROWN_INTRO_SECONDS*.8:1;
-  if(this.active===3){
+  if(effect===3){
    const exits=game.paths.map(path=>path.at(this.owner==='player'?.97:.03));
    for(const portal of [point,...exits]){
     const p=CandyField.project(game.field,portal.x,portal.y);
@@ -267,22 +287,22 @@ class CrownContest {
   }
   ctx.save();ctx.translate(center.x,center.y);ctx.scale(scale,scale);
   const colors=['#278bd5','#20965a','#c57a18'];
-  ctx.strokeStyle=colors[this.active];ctx.fillStyle=colors[this.active];
+  ctx.strokeStyle=colors[effect];ctx.fillStyle=colors[effect];
   ctx.lineWidth=3.9;
-  for(let i=0;i<3;i++)this.effectMark(ctx,Math.cos(time*.75+i*2.094)*96,Math.sin(time*.75+i*2.094)*56-9,12);
+  for(let i=0;i<3;i++)this.effectMark(ctx,Math.cos(time*.75+i*2.094)*96,Math.sin(time*.75+i*2.094)*56-9,12,effect);
   ctx.restore();
   for(const unit of game.units){
-   if(unit.dead||(this.active===0?unit.side===this.owner:unit.side!==this.owner))continue;
+   if(unit.dead||(effect===0?unit.side===this.owner:unit.side!==this.owner))continue;
    const p=CandyField.project(game.field,unit.x,unit.y);
    const r=unit.size*game.unitScale()*p.k*.66;
-   ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle=colors[this.active];ctx.fillStyle=colors[this.active];
+   ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle=colors[effect];ctx.fillStyle=colors[effect];
    ctx.globalAlpha=.76;ctx.lineWidth=Math.max(1.2,r*.14);
    ctx.beginPath();ctx.ellipse(0,1,r*1.3*emphasis,r*.49*emphasis,0,0,Math.PI*2);ctx.stroke();
    const travel=(time+unit.id*.17)%1;
    const badge=Math.max(6,r*.46)*Math.sqrt(emphasis), x=r*1.42, y=-r*(1.55+travel*.36);
-   ctx.globalAlpha=.93;ctx.fillStyle=['#e8f9ff','#e4ffeb','#fff1c6'][this.active];
+   ctx.globalAlpha=.93;ctx.fillStyle=['#e8f9ff','#e4ffeb','#fff1c6'][effect];
    ctx.beginPath();ctx.arc(x,y,badge*1.35,0,Math.PI*2);ctx.fill();ctx.stroke();
-   ctx.fillStyle=colors[this.active];this.effectMark(ctx,x,y,badge*.72);ctx.restore();
+   ctx.fillStyle=colors[effect];this.effectMark(ctx,x,y,badge*.72,effect);ctx.restore();
   }
  }
  effectMark(ctx,x,y,r,effect=this.active){

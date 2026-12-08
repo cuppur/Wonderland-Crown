@@ -52,8 +52,8 @@
       "type": "script",
       "source": "js/ordinary-ai.js",
       "publicPath": "js/ordinary-ai.js",
-      "bytes": 10510,
-      "sha256": "4A042CC91D655CDD0E486AA6600F01271D965034EA20F36D6275052563A6674F",
+      "bytes": 10569,
+      "sha256": "461AD7BBBF1AC877E5D7F13A5E8492E0C48B66E64EAB9B811F703D1BE577EBC5",
       "source_reference_count": 1,
       "embedded_in_html": false
     },
@@ -99,8 +99,8 @@
       "publicPath": "js/crown.js",
       "source_reference_count": 1,
       "embedded_in_html": false,
-      "bytes": 16146,
-      "sha256": "DF5A1BAC98D41D6D3DFBAC19717EA9823CA709A3CDC15B07D28AFB8782F4B348"
+      "bytes": 17481,
+      "sha256": "4E381458C89B2C2E1FA729C69FD3A723239CD518E4BB0AD728C5316F3B95CDE5"
     },
     {
       "type": "script",
@@ -126,8 +126,8 @@
       "publicPath": "js/blessing.js",
       "source_reference_count": 1,
       "embedded_in_html": false,
-      "bytes": 38445,
-      "sha256": "88330A9A894410D94E6A49519D86FAF6656C08CE88753523193A5099287CA24C"
+      "bytes": 39464,
+      "sha256": "237E4DC34DFD32972F32695E068A1A3522BC51AE1C20B29A86D31E22D5357B2C"
     },
     {
       "type": "stylesheet",
@@ -135,8 +135,8 @@
       "publicPath": "css/blessing.css",
       "source_reference_count": 1,
       "embedded_in_html": false,
-      "bytes": 25790,
-      "sha256": "1C6A191A872D655546E3B2B89C56AF65A9B1DA3D126ADB8D9F1FBA40047A6665"
+      "bytes": 26249,
+      "sha256": "0ECCC5784429A78A06E220663D4FE7E15CAEBFB503F77E359145822BF51DA904"
     }
   ],
   "fonts": [

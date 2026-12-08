@@ -466,7 +466,8 @@ function shuffle(list, rng = Math.random) {
 class RoyalBlessingUI {
   constructor(hooks) {
     this.hooks = hooks;
-    this.selected = [];
+    this.selectedBySide = {player: [], enemy: []};
+    this.selected = this.selectedBySide.player;
     this.triggeredRounds = 0;
     this.pendingOffer = null;
     this.minimized = false;
@@ -499,7 +500,8 @@ class RoyalBlessingUI {
   }
 
   resetMatch() {
-    this.selected = [];
+    this.selectedBySide = {player: [], enemy: []};
+    this.selected = this.selectedBySide.player;
     this.triggeredRounds = 0;
     this.pendingOffer = null;
     this.minimized = false;
@@ -531,18 +533,10 @@ class RoyalBlessingUI {
   drawThree(forcedTier = null, excludeSelected = true) {
     const taken = excludeSelected ? new Set(this.selected.map((c) => c.id)) : new Set();
     let tier = forcedTier && TIERS[forcedTier] ? forcedTier : rollTier();
-    let pool = CARDS.filter((c) => c.tier === tier && !taken.has(c.id));
-    if (pool.length < 3) {
-      // Fallback: pick another tier that still has >= 3 cards, or fill from remaining cards.
-      const alt = TIER_ORDER.find((t) => CARDS.filter((c) => c.tier === t && !taken.has(c.id)).length >= 3);
-      if (!forcedTier && alt) {
-        tier = alt;
-        pool = CARDS.filter((c) => c.tier === tier && !taken.has(c.id));
-      } else {
-        const extra = CARDS.filter((c) => c.tier !== tier && !taken.has(c.id));
-        pool = [...pool, ...shuffle(extra)];
-      }
-    }
+    const remaining = t => CARDS.filter(c=>c.tier===t && !taken.has(c.id));
+    // Both sides pick once per round from the same tier; switch tiers together if exhausted.
+    if(remaining(tier).length<3) tier=TIER_ORDER.find(t=>remaining(t).length>=3);
+    const pool=remaining(tier);
     return { tier, cards: shuffle(pool).slice(0, 3) };
   }
 
@@ -578,12 +572,24 @@ class RoyalBlessingUI {
     this.syncResumeBtn();
   }
 
+  has(side,id) { return this.selectedBySide[side].some(card=>card.id===id); }
+
+  grant(side,card,round) {
+    if (!card || !this.selectedBySide[side] || this.has(side,card.id)) return false;
+    this.selectedBySide[side].push({...card,round});
+    this.hooks.onGrant(side,card);
+    return true;
+  }
+
   chooseCard(card) {
     if (!this.pendingOffer) return;
-    this.selected.push({
-      ...card,
-      round: this.pendingOffer.round
-    });
+    const round = this.pendingOffer.round;
+    this.grant('player',card,round);
+    const available = CARDS.filter(c => c.tier===card.tier && !this.has('enemy',c.id));
+    const candidates = shuffle(available).slice(0,3);
+    // Prefer cards supporting units already deployed by the AI, breaking ties by draw order.
+    const choice=this.hooks.chooseEnemy(candidates);
+    this.grant('enemy',choice,round);
     this.pendingOffer = null;
     this.minimized = false;
     this.mode = 'closed';
@@ -640,19 +646,26 @@ class RoyalBlessingUI {
   }
 
   renderTray() {
-    if (!this.tray) return;
-    this.tray.replaceChildren();
-    if (!this.selected.length) {
-      this.tray.hidden = true;
+    this.renderSideTray('player',this.tray);
+    this.renderSideTray('enemy',document.getElementById('enemyBlessingTray'));
+  }
+
+  renderSideTray(side,tray) {
+    const enemy=side==='enemy';
+    if (!tray) return;
+    tray.replaceChildren();
+    if (!this.selectedBySide[side].length) {
+      tray.hidden = true;
       return;
     }
-    this.tray.hidden = false;
-    for (const item of this.selected) {
+    tray.hidden = false;
+    for (const item of this.selectedBySide[side]) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `rb-chip rb-chip-${item.tier}`;
       btn.dataset.id = item.id;
-      btn.title = `【${TIERS[item.tier].name}】${item.name}（${item.category}）\n${item.effect}`;
+      btn.title = `${enemy?"敌方":"我方"} · 【${TIERS[item.tier].name}】${item.name}（${item.category}）\n${item.effect}`;
+      btn.setAttribute("aria-label",btn.title);
       const badge = document.createElement('span');
       badge.className = 'rb-chip-icon';
       if (item.unit && UNIT_BADGE[item.unit]) {
@@ -664,10 +677,10 @@ class RoyalBlessingUI {
       label.className = 'rb-chip-name';
       label.textContent = item.name;
       btn.append(badge, label);
-      btn.addEventListener('click', () => this.openGallery('selected'));
-      this.tray.appendChild(btn);
+      btn.addEventListener('click', () => this.openGallery(enemy?'enemySelected':'selected'));
+      tray.appendChild(btn);
     }
-    if (window.MobileEmoji) window.MobileEmoji.decorate(this.tray);
+    if (window.MobileEmoji) window.MobileEmoji.decorate(tray);
   }
 
   buildCardElement(card, options = {}) {
@@ -752,7 +765,7 @@ class RoyalBlessingUI {
       </header>
       <div class="rb-cards-row" role="list"></div>
       <footer class="rb-footer">
-        <span class="rb-footer-tip">选择一项赐福，改变你的战斗策略（前端展示版 · 战斗数值待后续接入）</span>
+        <span class="rb-footer-tip">选择一项赐福，改变你的战斗策略</span>
         <button type="button" class="rb-peek-btn">查看战场</button>
       </footer>
     `;
@@ -788,8 +801,9 @@ class RoyalBlessingUI {
       { id: 'starlight', label: `琉璃星糖 (${CARDS.filter((c) => c.tier === 'starlight').length})` },
       { id: 'all', label: `全部图鉴 (${CARDS.length})` }
     ];
+    if(this.selectedBySide.enemy.length) tabs.unshift({id:"enemySelected",label:"敌方已选 ("+this.selectedBySide.enemy.length+")"});
     if (this.selected.length) {
-      tabs.unshift({ id: 'selected', label: `本局已选 (${this.selected.length}/${MAX_BLESSINGS})` });
+      tabs.unshift({ id: 'selected', label: `我方已选 (${this.selected.length}/${MAX_BLESSINGS})` });
     }
     if (!tabs.some((t) => t.id === this.galleryTab)) {
       this.galleryTab = 'draw';
@@ -874,6 +888,7 @@ class RoyalBlessingUI {
       const list =
         this.galleryTab === 'selected'
           ? this.selected
+          : this.galleryTab==='enemySelected' ? this.selectedBySide.enemy
           : this.galleryTab === 'all'
             ? CARDS
             : CARDS.filter((c) => c.tier === this.galleryTab);
@@ -904,6 +919,7 @@ class RoyalBlessingUI {
       pendingTier: this.pendingOffer?.tier || null,
       pendingIds: this.pendingOffer ? this.pendingOffer.cards.map((c) => c.id) : [],
       selected: this.selected.map((c) => ({ id: c.id, name: c.name, tier: c.tier, category: c.category, round: c.round })),
+      enemySelected: this.selectedBySide.enemy.map(({id,name,tier,round})=>({id,name,tier,round})),
       catalogSize: CARDS.length
     };
   }
