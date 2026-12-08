@@ -82,7 +82,6 @@ required = {
     "侧向城门": "g.transform(.48,-.16,0,1,0,0)",
     "系统菜单入口": 'id="menuBtn"',
     "统一 HUD 尺度": "document.documentElement.style.fontSize=f.u+'px'",
-    "首页独占版本": 'class="menu-version"',
     "两地图缩略图": 'class="map-thumb"',
     "游戏标题": "<title>奇境王冠</title>",
     "外部样式入口": '<link rel="stylesheet" href="./css/style.css?v=duration-slider" />',
@@ -282,3 +281,5 @@ print("[PASS] BGM、单发炮、连发炮资源存在，音画限时逻辑存在
 print("[PASS] 中毒图标 PNG 有效，背景/宫殿/糖果炮使用缓存程序绘制")
 print("[PASS] 点击与拖拽均允许在整条道路任意位置部署")
 print("[PASS] HTML 内联 JavaScript 语法检查通过")
+
+assert "menu-version" not in HTML.read_text(encoding="utf-8")

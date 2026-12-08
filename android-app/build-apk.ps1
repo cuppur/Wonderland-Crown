@@ -4,7 +4,8 @@
     [int]$VersionCode = 20261025,
     [string]$VersionName = '2026.10.25',
     [string]$SigningKey = '',
-    [switch]$ParallelEdition
+    [switch]$ParallelEdition,
+    [ValidateSet(2, 3)][int]$Edition = 2
 )
 
 $ErrorActionPreference = 'Stop'
@@ -24,9 +25,9 @@ foreach ($required in @($aapt2, $androidJar, $jarTool, $keytool)) {
     if (-not (Test-Path -LiteralPath $required)) { throw "Required Android build tool is missing: $required" }
 }
 
-$packageId = if ($ParallelEdition) { 'com.qijingwangguan.mobile2' } else { 'com.qijingwangguan.mobile' }
-$apkName = if ($ParallelEdition) { 'WonderlandCrown-2.apk' } else { 'WonderlandCrown.apk' }
-$buildFolder = if ($ParallelEdition) { 'wonderland-crown-mobile2-build' } else { 'wonderland-crown-mobile-build' }
+$packageId = if ($ParallelEdition) { "com.qijingwangguan.mobile$Edition" } else { 'com.qijingwangguan.mobile' }
+$apkName = if ($ParallelEdition) { "WonderlandCrown-$Edition.apk" } else { 'WonderlandCrown.apk' }
+$buildFolder = if ($ParallelEdition) { "wonderland-crown-mobile${Edition}-build" } else { 'wonderland-crown-mobile-build' }
 $build = [System.IO.Path]::GetFullPath((Join-Path $env:TEMP $buildFolder))
 function Assert-BuildPath([string]$Target) {
     $absolute = [System.IO.Path]::GetFullPath($Target)
@@ -47,7 +48,7 @@ Copy-Item -LiteralPath (Join-Path $appRoot 'app/src/main/AndroidManifest.xml') -
 if ($ParallelEdition) {
     [xml]$manifestXml = Get-Content -LiteralPath $manifest -Raw -Encoding UTF8
     $androidNamespace = 'http://schemas.android.com/apk/res/android'
-    $manifestXml.manifest.application.SetAttribute('label', $androidNamespace, '奇境王冠-2')
+    $manifestXml.manifest.application.SetAttribute('label', $androidNamespace, "奇境王冠-$Edition")
     $manifestXml.manifest.application.activity.SetAttribute('name', $androidNamespace, 'com.qijingwangguan.mobile.MainActivity')
     $manifestXml.Save($manifest)
 }
