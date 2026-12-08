@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>奇境王冠</title>
 <!-- UI decision: pastel fairy-tale HUD with cards/coins below, tactics at lower left, and all controls outside the road-safe battle zone. -->
-<link rel="stylesheet" href="./css/style.css?v=three-lane-controls" />
+<link rel="stylesheet" href="./css/style.css?v=duration-slider" />
 <link rel="preload" as="image" href="./assets/emoji/mobile-emoji-atlas.png?v=20261128-phone2" />
 </head>
 <body>
@@ -79,15 +79,14 @@
         <div class="mode-grid">
           <div class="mode-option active" data-mode="cross" role="button" tabindex="0" aria-pressed="true"><canvas class="map-thumb" width="320" height="180" aria-hidden="true"></canvas><b>交汇战线</b><span>越过中线积攒能量，争夺中央王冠</span></div>
         </div>
-        <fieldset class="duration-picker">
-          <legend>单局时长</legend>
-          <div class="duration-options">
-            <label><input type="radio" name="duration" value="180"><span class="duration-card"><b>3</b><span>分钟</span></span></label>
-            <label><input type="radio" name="duration" value="240"><span class="duration-card"><b>4</b><span>分钟</span></span></label>
-            <label><input type="radio" name="duration" value="300" checked><span class="duration-card"><b>5</b><span>分钟</span></span></label>
-            <label><input type="radio" name="duration" value="unlimited"><span class="duration-card"><b aria-hidden="true">∞</b><span>无限制</span></span></label>
+        <div class="duration-picker">
+          <div class="duration-heading"><label for="durationRange">单局时长</label><output id="durationValue" for="durationRange" aria-live="off">5 分钟</output></div>
+          <div class="duration-control">
+            <div class="duration-rail" aria-hidden="true"><i class="duration-fill"></i><i class="duration-gem">✦</i></div>
+            <input id="durationRange" type="range" min="1" max="11" step="1" value="5" aria-valuetext="5 分钟">
           </div>
-        </fieldset>
+          <div class="duration-scale" aria-hidden="true"><span>1 分钟</span><span>∞ 无限</span></div>
+        </div>
         <div class="menu-row"><button id="startBtn" disabled class="primary">进入战场</button><button id="testMatchBtn" disabled class="secondary">三路测试</button><button id="menuReportBtn" class="secondary">查看单位成本价值</button></div>
         <div class="tips">操作：按住卡牌拖到任意道路位置部署，也保留“点击卡牌→点击道路”。魔力药水要拖到一张卡牌上，强化该卡牌下一次部署的单位；爆裂炮阵可点击或拖到目标道路。<br>越过中线可为己方染亮王冠。双方贡献相抵，冠线全蓝或全红时，获胜方随机获得一种王冠效果。</div>
         <div class="menu-version">2026.11.28 · 王冠争夺</div>
@@ -719,7 +718,18 @@ for(const [side,{cards,tactics}] of Object.entries(decks)){
  bindAction(tactics.burst,side,'burst',null,'💥');
 }
 $$('.mode-option').forEach(el=>el.addEventListener('click',()=>{$$('.mode-option').forEach(x=>x.classList.remove('active'));el.classList.add('active');$$('.mode-option').forEach(x=>x.setAttribute('aria-pressed',String(x===el)));game.mode=el.dataset.mode;game.buildPaths();}));
-$('#startBtn').addEventListener('click',()=>{const value=$('input[name=duration]:checked').value;game.mode=$('.mode-option.active').dataset.mode;game.duration=value==='unlimited'?Infinity:Number(value);game.start();enterMobileMode()});
+const durationRange=$('#durationRange'),durationPicker=$('.duration-picker');
+function syncDuration(){
+  const minutes=durationRange.valueAsNumber,unlimited=minutes===Number(durationRange.max);
+  const label=unlimited?'无限时':minutes+' 分钟';
+  durationPicker.style.setProperty('--progress',((minutes-1)*10)+'%');
+  durationPicker.classList.toggle('unlimited',unlimited);
+  $('#durationValue').value=label;
+  durationRange.setAttribute('aria-valuetext',label);
+}
+durationRange.addEventListener('input',syncDuration);
+syncDuration();
+$('#startBtn').addEventListener('click',()=>{game.mode=$('.mode-option.active').dataset.mode;game.duration=durationRange.value===durationRange.max?Infinity:durationRange.valueAsNumber*60;game.start();enterMobileMode()});
 $('#testMatchBtn').addEventListener('click',()=>{game.mode='straight';game.testCrownEnabled=false;game.testGuardCannonsEnabled=false;game.start();enterMobileMode();});
 for(const id of ['#restartBtn','#testRestartBtn'])$(id).addEventListener('click',()=>{cleanupDrag();game.start();});
 $('#testCrownBtn').addEventListener('click',()=>game.toggleTestCrown());

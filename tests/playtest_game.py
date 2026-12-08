@@ -57,8 +57,12 @@ with sync_playwright() as pw:
     def fresh(mode="cross", duration="300"):
         page.goto(URL)
         page.locator(f'[data-mode="{mode}"]').click()
-        page.locator(f'.duration-options label:has(input[value="{duration}"]) .duration-card').click()
-        assert page.locator('input[name="duration"]:checked').input_value() == duration
+        slider = page.get_by_role("slider", name="单局时长")
+        minutes = 11 if duration == "unlimited" else int(duration) // 60
+        slider.press("Home")
+        for _ in range(minutes - 1):
+            slider.press("ArrowRight")
+        assert slider.input_value() == str(minutes)
         page.locator("#startBtn").click()
 
     def point(lane=1, t=.82, offroad=False):
