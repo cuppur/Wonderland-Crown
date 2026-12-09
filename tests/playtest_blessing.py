@@ -105,7 +105,7 @@ try:
         assert meta["total"] == 26, meta
         assert meta["byTier"] == {"biscuit": 6, "cake": 15, "starlight": 5}, meta
         assert meta["weights"] == {"biscuit": 30, "cake": 30, "starlight": 40}, meta
-        assert meta["schedule"] == [0, 180, 360, 540] and meta["max"] == 4, meta
+        assert meta["schedule"] == [0, 120, 240, 360, 480] and meta["max"] == 5, meta
         passed("全部 26 张王权赐福卡片、品阶数量（6/15/5）、概率（30/30/40）与触发时机一致")
 
         # 2. Homepage gallery modal & full 26-card view
@@ -121,7 +121,7 @@ try:
         assert page.locator("#blessingOverlay").is_hidden()
         passed("首页王权赐福图鉴可完整展示全部 26 张糖果烘焙屋卡片")
 
-        # 3. Unlimited match: opening blessing, peek battlefield, restore, then 3/6/9 min triggers (cap 4)
+        # 3. Unlimited match: opening blessing, peek battlefield, restore, then 2/4/6/8 min triggers (cap 5)
         slider = page.get_by_role("slider", name="单局时长")
         slider.press("End")
         assert slider.input_value() == "11"
@@ -158,7 +158,7 @@ try:
         assert page.evaluate("__QJWG_TEST__.snapshot().state") == "playing"
         assert page.locator("#blessingTray .rb-chip").count() == 1
 
-        # Advance 3 minutes each for rounds 2, 3, 4 (freeze enemy AI in a clean second page so AFK castle survives 12 min)
+        # Advance 2 minutes each for rounds 2 through 5 (freeze enemy AI in a clean second page so AFK castle survives 12 min)
         page2 = browser.new_page(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
         page2.on("pageerror", lambda e: errors.append(str(e)))
         patched_html = (ROOT / "index.html").read_text(encoding="utf-8").replace(
@@ -173,25 +173,25 @@ try:
         page2.locator("#blessingOverlay .rb-card").first.click()
         assert page2.locator("#blessingTray .rb-chip").count() == 1
 
-        for expected_round in (2, 3, 4):
-            page2.evaluate("__QJWG_TEST__.step(180)")
+        for expected_round in (2, 3, 4, 5):
+            page2.evaluate("__QJWG_TEST__.step(120)")
             assert page2.locator("#blessingOverlay").is_visible(), expected_round
             st = page2.evaluate("__QJWG_TEST__.snapshot()")
             assert st["state"] == "paused" and st["blessing"]["triggeredRounds"] == expected_round, st
             page2.locator("#blessingOverlay .rb-card").first.click()
             assert page2.locator("#blessingTray .rb-chip").count() == expected_round
 
-        # Advance another 4 minutes -> must NOT exceed 4 blessings
+        # Advance another 4 minutes -> must NOT exceed 5 blessings
         page2.evaluate("__QJWG_TEST__.step(240)")
         assert page2.locator("#blessingOverlay").is_hidden()
-        assert page2.evaluate("__QJWG_TEST__.snapshot().blessing.triggeredRounds") == 4
-        verify_enemy_tray(page2, "desktop", 4)
-        passed("每 3 分钟触发后续赐福，累计满 4 次后不再弹出，已选徽章正确显示在左上角")
+        assert page2.evaluate("__QJWG_TEST__.snapshot().blessing.triggeredRounds") == 5
+        verify_enemy_tray(page2, "desktop", 5)
+        passed("每 2 分钟触发后续赐福，累计满 5 次后不再弹出，已选徽章正确显示在左上角")
 
         # Verify selected chips open the '本局已选' tab cleanly
         page2.locator("#blessingTray .rb-chip").first.click()
         assert page2.locator("#blessingOverlay").is_visible()
-        assert page2.locator("#blessingOverlay .rb-card").count() == 4
+        assert page2.locator("#blessingOverlay .rb-card").count() == 5
         page2.locator("#blessingOverlay .rb-close-btn").click()
         assert page2.evaluate("__QJWG_TEST__.snapshot().state") == "playing"
         for side in ("player","enemy"):
@@ -234,10 +234,10 @@ try:
         assert page.locator("#blessingOverlay").is_hidden()
         assert page.locator("#blessingTray .rb-chip").count() == 1
         passed("手机横屏 844×390 三阶卡片完整落屏无裁切，触控选卡后正常进入战斗")
-        for round_number in (2,3,4):
+        for round_number in (2,3,4,5):
             page.evaluate("r=>__QJWG_TEST__.blessing.openRound(r,'cake')", round_number)
             page.locator("#blessingOverlay .rb-card").first.tap()
-        verify_enemy_tray(page, "phone", 4)
+        verify_enemy_tray(page, "phone", 5)
         context.close()
         browser.close()
 

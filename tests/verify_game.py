@@ -14,9 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 HTML = ROOT / "index.html"
 STYLE = ROOT / "css" / "style.css"
 TABLE_DIR = ROOT / "单位属性表"
-EXPECTED_TABLE = "20261128.xlsx"
+EXPECTED_TABLE = "20261209.xlsx"
 EXPECTED_TABLE_SHA256 = {
-    "3C6C412047BF5DE5DF369719028F8844FE7CFDD067855459A5C91DF7763F2C10",
+    "A06036DC4B9129785FBEA5DABF861E1923D022E230C465AD2B8A93682AEB992D",
 }
 
 
@@ -62,12 +62,12 @@ import json
 rules = json.loads((ROOT / "assets/data/game-rules.json").read_text(encoding="utf-8"))
 offline = (ROOT / "js/offline-rules.js").read_text(encoding="utf-8").split("window.offlineGameRules = ")[1]
 assert rules == json.loads(offline.strip().removesuffix(";")), "Run python tools/sync_offline_rules.py"
-assert rules["wall"] == 10000 and rules["units"]["deer"]["range"] == 130 and rules["skills"]["deer"]["heal"] == 40
+assert rules["wall"] == 15000 and rules["units"]["deer"]["range"] == 130 and rules["skills"]["deer"]["heal"] == 40
 assert rules["buffs"]["deer"]["groupHeal"] and rules["guard"]["damage"] == 200
 assert "广场花砖" not in (ROOT / "js/candy-field.js").read_text(encoding="utf-8")
 assert "count" not in rules["buffs"]["fox"] and rules["buffs"]["fox"]["firstHit"] == 6
 assert rules["units"]["ant"]["name"] == "噬甲蚁群"
-assert rules["skills"]["fox"]["searchRange"] == 200 and rules["skills"]["fox"]["firstHit"] == 3 and rules["crown"]["rate"] == 3 and rules["crown"]["duration"] == 20
+assert rules["skills"]["fox"]["searchRange"] == 200 and rules["skills"]["fox"]["firstHit"] == 3 and rules["crown"]["rate"] == 2 and rules["crown"]["cooldown"] == 20 and rules["crown"]["duration"] == 20
 assert len(rules["units"]) == 8 and rules["units"].keys() == rules["buffs"].keys()
 assert 'data-mode="straight"' not in html_source and 'data-mode="cross"' in html_source
 assert [d["regen"] for d in rules["units"].values()] == [10,20,30,20,10,20,10,15]

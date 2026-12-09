@@ -99,7 +99,7 @@ with sync_playwright() as pw:
 
         fresh()
         s = snapshot()
-        assert s["towerHp"] == {"player": 10000, "enemy": 10000}
+        assert s["towerHp"] == {"player": 15000, "enemy": 15000}
         assert 15 <= s["coins"]["player"] < 16
         assert s["geometry"]["projection"] == {"top": .8, "bottom": 1}
         p = point(0)
@@ -205,13 +205,15 @@ with sync_playwright() as pw:
         assert snapshot()["state"] == "menu" and page.locator("#menuOverlay").is_visible()
         assert snapshot()["audio"]["bgmPaused"]
         fresh(duration="180")
-        step(181)
+        step(121)
+        page.locator("#blessingOverlay .rb-card").first.click()
+        step(61)
         assert snapshot()["state"] == "ended" and page.locator("#resultOverlay").is_visible()
         page.screenshot(path=str(OUT / "game-result-phone.png"))
         page.locator("#restartBtn").click()
         page.locator("#blessingOverlay .rb-card").first.click()
         page.locator("#blessingOverlay").wait_for(state="hidden")
-        assert snapshot()["state"] == "playing" and snapshot()["towerHp"]["player"] == 10000
+        assert snapshot()["state"] == "playing" and snapshot()["towerHp"]["player"] == 15000
         fresh(duration="unlimited")
         step(5)
         assert page.locator("#timer").inner_text() == "∞" and snapshot()["state"] == "playing"

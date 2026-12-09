@@ -25,7 +25,7 @@
   setup('iron_body');u=unit('elephant');near(hurt(u,100),90);
   setup('rapid_draft');g.deploy(side,'lion',1);near(g.cool[side].lion,UNIT_DATA.lion.cooldown*.8);
   setup('crown_thirst');unit('lion',side,.5+.1*sign);g.crown.update(g,1);near(g.crown.progress,sign*1.2*g.crown.rules.rate);
-  setup('fortress_wall');near(g.towers[side].range,g.towers[foe].range*1.5);
+  setup('fortress_wall');near(g.towers[foe].range,(g.field.x1R-g.field.x1L)/5);near(g.towers[side].range,g.towers[foe].range*1.5);
   setup('death_ember');u=unit('lion');let v=unit('elephant',foe);hurt(u,1e6);
   g.fx=[];g.updateBattleEvents(1/60);near(v.maxHp-v.hp,u.maxHp*.2);near(g.battleEvents.length,0);
   setup('bounty_hunter');for(let i=0;i<10;i++)hurt(unit('lion',foe),1e6);near(g.coins[side],105);
@@ -33,8 +33,8 @@
   setup('last_stand');u=unit('elephant');near(hurt(u,100),90);u.t+=sign*.001;near(hurt(u,100),100);
   setup('press_advantage');u=unit('lion',side,.5+sign*.1);v=unit('elephant',foe,u.t);g.unitAttack(u,v);near(v.maxHp-v.hp,u.attack*1.3);
   setup('war_machine');g.useBurst(side,1);near(g.battleEvents.length,10);near(g.battleEvents[9].x,g.paths[1].at(sign>0?1:0).x);
-  setup('snake_plague');u=unit('snake');v=unit('lion',foe);const other=unit('elephant',foe);
-  g.resolveUnitHit(u,v,1);v.poisons[0].t=3;hurt(v,1e6);near(other.poisons[0].t,3);near(other.poisons[0].dps,v.poisons[0].dps);
+  setup('snake_plague');u=unit('snake');v=unit('lion',foe);const other=unit('elephant',foe),further=unit('elephant',foe,.52);
+  g.resolveUnitHit(u,v,1);v.poisons[0].t=3;hurt(v,1e6);near(other.poisons[0].t,3);near(further.poisons.length,0);near(other.poisons[0].dps,v.poisons[0].dps);
   setup('lion_king');u=unit('lion');v=unit('lion',foe);g.resolveUnitHit(u,v,1);hurt(v,1e6);
   const next=unit('lion'),wall=g.towers[foe];for(const lion of [u,next]){const hp=wall.hp;g.unitAttack(lion,wall);near(hp-wall.hp,lion.attack+3)}
   setup('elephant_quake');u=unit('elephant');v=unit('lion',foe);u.heavyReady=true;g.unitAttack(u,v);
@@ -47,10 +47,11 @@
   setup('fox_thousand_shadows');u=unit('fox');u.foxRest=5;v=unit('lion',foe);g.resolveUnitHit(u,v,1e6);near(u.foxRest,0);
   v=unit('elephant',foe);g.updateUnits(1/60);const shadow=g.units.find(a=>a.shadowClone);expect(shadow);g.resolveUnitHit(shadow,v,1e6);near(shadow.foxRest,0);
   setup('mirror_legion');g.deploy(side,'elephant',1);near(g.units.length,2);near(g.units[1].maxHp,g.units[0].maxHp*.4);expect(g.units[1].mirror);
-  setup('second_wind');u=unit('lion');hurt(u,1e6);near(u.hp,u.maxHp*.3);hurt(u,1e6);expect(u.dead);
-  setup('starfall_cataclysm');g.updateMeteor(side,15);near(g.battleEvents.length,0);
-  const alone=unit('elephant',foe,.1);v=unit('elephant',foe,.8);unit('elephant',foe,.81);g.updateMeteor(side,1/60);
-  near(g.battleEvents[0].x,v.x);g.fx=[];g.updateBattleEvents(.59);near(v.hp,v.maxHp);g.updateBattleEvents(.01);near(v.hp,v.maxHp-300);near(alone.hp,alone.maxHp);
+  setup('second_wind');u=unit('lion');hurt(u,1e6);near(u.hp,u.maxHp*.4);hurt(u,1e6);expect(u.dead);
+  setup('starfall_cataclysm');g.updateMeteor(side,10);near(g.battleEvents.length,0);
+  const alone=unit('elephant',foe,.1);v=unit('elephant',foe,.8);const nearby=unit('lion',foe,.81);g.updateMeteor(side,1/60);
+  near(g.battleEvents[0].x,v.x);g.fx=[];g.updateBattleEvents(.59);near(v.hp,v.maxHp);g.updateBattleEvents(.01);near(v.hp,v.maxHp-(100+v.maxHp*.1));near(nearby.hp,nearby.maxHp-170);near(alone.hp,alone.maxHp);
+  g.updateMeteor(side,9.99);near(g.battleEvents.length,0);g.updateMeteor(side,.01);near(g.battleEvents.length,1);
   setup('dual_sovereignty');
   const rng=Math.random;
   try{

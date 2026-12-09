@@ -30,8 +30,8 @@ const TIERS = {
 };
 
 const TIER_ORDER = ['biscuit', 'cake', 'starlight'];
-const SCHEDULE_SECONDS = [0, 180, 360, 540]; // 开局、3分钟、6分钟、9分钟（最多4次）
-const MAX_BLESSINGS = 4;
+const SCHEDULE_SECONDS = [0, 120, 240, 360, 480];
+const MAX_BLESSINGS = SCHEDULE_SECONDS.length;
 
 const UNIT_BADGE = {
   snake: '🐍',
@@ -158,7 +158,7 @@ const CARDS = [
     category: '蛇-专属强化',
     unit: 'snake',
     name: '瘟疫之源',
-    effect: '中毒单位死亡后，将剩余毒素扩散给附近敌军'
+    effect: '中毒单位死亡后，将剩余毒素扩散给附近最近的一名敌军'
   },
   {
     id: 'lion_king',
@@ -232,7 +232,7 @@ const CARDS = [
     category: '通用强化',
     name: '起死回生',
     icon: 'revive',
-    effect: '每只动物首次受到致命伤害时，恢复 30% 生命值，避免本次死亡'
+    effect: '每只动物首次受到致命伤害时，恢复 40% 最大生命值，避免本次死亡'
   },
   {
     id: 'starfall_cataclysm',
@@ -240,7 +240,7 @@ const CARDS = [
     category: '通用强化',
     name: '星陨之灾',
     icon: 'meteor',
-    effect: '每隔一段时间，自动向敌军最密集的区域降下一颗陨石'
+    effect: '每 10 秒向敌军最密集处降下陨石，对命中的每名敌军造成 100 + 其最大生命值 10% 的伤害'
   },
   {
     id: 'dual_sovereignty',
@@ -821,7 +821,7 @@ class RoyalBlessingUI {
       <div class="rb-gallery-toolbar" hidden></div>
       <div class="rb-scroll blessing-scroll"></div>
       <footer class="rb-footer">
-        <span class="rb-footer-tip">出现时机：开局及每 3 分钟一次（最多 4 次）· 概率：黄油曲奇 30% / 奶油蛋糕 30% / 琉璃星糖 40%</span>
+        <span class="rb-footer-tip">出现时机：开局及每 2 分钟一次（最多 5 次）· 概率：黄油曲奇 30% / 奶油蛋糕 30% / 琉璃星糖 40%</span>
       </footer>
     `;
 

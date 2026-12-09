@@ -49,7 +49,7 @@ try:
           }}}
           g.start();return {rangeHits,towers,normalHit,regen,enhancedHit,enhanced,poisons,aiRanges,restartHp:g.towers.player.hp,report:document.querySelector('#reportBody').textContent};
         }""")
-        assert result['towers'] == [[10000,10000],[10000,10000]] and result['restartHp']==10000
+        assert result['towers'] == [[15000,15000],[15000,15000]] and result['restartHp']==15000
         assert (result['normalHit'],result['enhancedHit'],result['regen']) == (25,50,20)
         for t, r in {'snake':40,'lion':50,'elephant':60,'dragon':80}.items():
             u=result['enhanced'][t]
@@ -88,12 +88,12 @@ try:
           check(g.units.length===5 && Math.abs(g.units[4].t-(back.t-.008))<.002,'fox searches within 200 range units and picks the farthest valid target');
           g.start();check(g.crown.label()==='王冠待争夺'&&g.crown.split===0,'neutral first frame');
           g.units=[unit('enemy','lion',.4)];g.crown.update(g,2);
-          check(g.crown.progress===-6&&g.crown.split===0,'single-color first claim');
+          check(g.crown.progress===-4&&g.crown.split===0,'single-color first claim');
           g.units.push(unit('player','lion',.6));g.crown.update(g,.45);
-          check(g.crown.progress===-6&&g.crown.split===1,'sustained two-color contest');
+          check(g.crown.progress===-4&&g.crown.split===1,'sustained two-color contest');
           g.start();g.units=[unit('player','lion',.6),unit('enemy','lion',.4)];g.crown.update(g,1);
           check(g.crown.progress===0,'equal pressure');g.units.push(unit('player','ant',.6));g.crown.update(g,1);
-          check(Math.abs(g.crown.progress-.6)<1e-8,'ant pressure');
+          check(Math.abs(g.crown.progress-.4)<1e-8,'ant pressure');
           const random=Math.random;
           try {for(let effect=0;effect<5;effect++){
             g.start();g.units=[unit('player','lion',.6)];Math.random=()=>(effect+.5)/5;
@@ -106,12 +106,12 @@ try:
               const worker=unit('player','lion',.499);g.moveUnit(worker,1/60);g.moveUnit(worker,1/60);
               check(worker.t>=.97,'portal teleports crossing allies to the opposing gate');
             }
-            if(effect===4)check(g.towers.enemy.hp===8000 && g.crown.cooldown===30,'single lightning');
-            else {check(g.crown.remaining===20,'effect duration');g.crown.update(g,20);check(g.crown.cooldown===30,'rest');}
-            g.crown.update(g,30);g.crown.update(g,1);check(g.crown.progress===3,'contest resumes');
+            if(effect===4)check(g.towers.enemy.hp===12000 && g.crown.cooldown===20,'single lightning');
+            else {check(g.crown.remaining===20,'effect duration');g.crown.update(g,20);check(g.crown.cooldown===20,'rest');}
+            g.crown.update(g,30);g.crown.update(g,1);check(g.crown.progress===2,'contest resumes');
           }} finally {Math.random=random}
         }""")
-        page.evaluate("""()=>{const g=__balance.game;g.start();g.units=[g.createUnit('enemy','deer',0,.34)];g.crown.update(g,40/3);g.elapsed=40/3;g.updateHUD();g.render()}""")
+        page.evaluate("""()=>{const g=__balance.game;g.start();g.units=[g.createUnit('enemy','deer',0,.34)];g.crown.update(g,20);g.elapsed=20;g.updateHUD();g.render()}""")
         assert page.locator('#modeLabel').inner_text() == '蓝 30% · 红 70%'
         for width,height in [(1920,1080),(844,390)]:
             page.set_viewport_size({'width':width,'height':height})
@@ -119,7 +119,7 @@ try:
             page.evaluate("__balance.game.render()")
             page.screenshot(path=str(OUT / f'crown-red70-{width}.png'))
         page.evaluate("""()=>{const g=__balance.game;const random=Math.random;
-          try {Math.random=()=>.5;g.crown.update(g,20);g.elapsed=100/3;g.updateHUD();g.render()}
+          try {Math.random=()=>.5;g.crown.update(g,30);g.elapsed=50;g.updateHUD();g.render()}
           finally{Math.random=random}}""")
         assert page.locator('#modeLabel').inner_text() == '敌方 · 王者号令 20s'
         assert page.locator('#crownBanner').get_attribute('data-side') == 'enemy'
@@ -179,7 +179,7 @@ try:
         assert page.locator('#resultTitle').inner_text() == '胜利'
         assert page.locator('#resultDetail').inner_text() == '时间结束 · 用时 3:12'
         assert page.locator('#matchStats tr').evaluate_all('rows=>rows.map(row=>Array.from(row.cells,cell=>cell.textContent))') == [
-            ['城墙剩余血量','8200 / 10000','6300 / 10000'], ['夺得王冠','2 次','1 次'],
+            ['城墙剩余血量','13200 / 15000','11300 / 15000'], ['夺得王冠','2 次','1 次'],
             ['购买棋子','2 张','2 张'], ['购买药水','1 瓶','1 瓶'],
             ['发动爆裂炮阵','1 次','0 次'], ['守卫炮开火','1 发','1 发'], ['金币花费','45','25']]
         for width,height in [(1920,1080),(844,390)]:
@@ -197,7 +197,7 @@ try:
             ['0 次','0 次'],['0 张','0 张'],['0 瓶','0 瓶'],['0 次','0 次'],['0 发','0 发'],['0','0']]
         assert not report['errors'], report['errors']
         report.update(passed=True, measurements=result)
-        report['checks']=['10000城墙开局与重开','狮子25/50直伤及20每秒回血','四种强化射程与体型+30%且不重复放大','强化毒15秒独立叠加','AI射程估计和数值报告同步','八单位攻击边界、鹿并行治疗、蚁群与分身、王冠争夺与冷却','双方战报七行统计与重开清零']
+        report['checks']=['15000城墙开局与重开','狮子25/50直伤及20每秒回血','四种强化射程与体型+30%且不重复放大','强化毒15秒独立叠加','AI射程估计和数值报告同步','八单位攻击边界、鹿并行治疗、蚁群与分身、王冠争夺与冷却','双方战报七行统计与重开清零']
         for label in report['checks']: print('[PASS] '+label, flush=True)
         browser.close()
 finally:

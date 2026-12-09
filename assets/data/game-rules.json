@@ -240,12 +240,12 @@
   },
   "coins": 15,
   "income": 1,
-  "wall": 10000,
+  "wall": 15000,
   "crown": {
-    "rate": 3,
+    "rate": 2,
     "antWeight": 0.2,
     "duration": 20,
-    "cooldown": 30,
+    "cooldown": 20,
     "frost": 0.7,
     "renew": 5,
     "command": 1.5,
@@ -257,5 +257,13 @@
       "时空裂隙",
       "雷霆裁决"
     ]
+  },
+  "blessing": {
+    "reviveHpRatio": 0.4,
+    "starfall": {
+      "period": 10,
+      "baseDamage": 100,
+      "targetMaxHpRatio": 0.1
+    }
   }
 }

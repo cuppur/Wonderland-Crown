@@ -108,8 +108,8 @@
       "publicPath": "js/offline-rules.js",
       "source_reference_count": 1,
       "embedded_in_html": false,
-      "bytes": 3323,
-      "sha256": "53A3D9B48DA7CCE75811CC19DAD46E7D7FD31D81997A84062FF20BDB2AF21132"
+      "bytes": 3421,
+      "sha256": "3525F391492D530A482E7CBA95C28C319D2414421DE0A35AC7BDB7ACAC124F3E"
     },
     {
       "type": "rules",
@@ -117,8 +117,8 @@
       "publicPath": "assets/data/game-rules.json",
       "source_reference_count": 1,
       "embedded_in_html": false,
-      "bytes": 5064,
-      "sha256": "764EFF0E80E094E13FDA277D4348E7CA2E5A2EFD014ACB4B579D04073AF0CF1A"
+      "bytes": 5210,
+      "sha256": "738F2EEF7892070EE0C25D73C7DE83A253F2C86BAFB54AB8E52504F16DE0E8D9"
     },
     {
       "type": "script",
@@ -126,8 +126,8 @@
       "publicPath": "js/blessing.js",
       "source_reference_count": 1,
       "embedded_in_html": false,
-      "bytes": 39464,
-      "sha256": "237E4DC34DFD32972F32695E068A1A3522BC51AE1C20B29A86D31E22D5357B2C"
+      "bytes": 39499,
+      "sha256": "336A0D9732A2F5988D4F6E07EB064044B9F07B6DDE18FFAD7CC30FDD885965E6"
     },
     {
       "type": "stylesheet",
