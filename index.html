@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>奇境王冠</title>
 <!-- UI decision: pastel fairy-tale HUD with cards/coins below, tactics at lower left, and all controls outside the road-safe battle zone. -->
-<link rel="stylesheet" href="./css/style.css?v=settings-1" />
+<link rel="stylesheet" href="./css/style.css?v=gate-1" />
 <link rel="stylesheet" href="./css/blessing.css?v=blessings-20261227" />
 <link rel="preload" as="image" href="./assets/emoji/mobile-emoji-atlas.png?v=20261128-phone2" />
 </head>
@@ -110,6 +110,14 @@
       <div id="reportPanel" class="menu-panel glass">
         <div class="report-title">单位成本价值报告</div>
         <div id="reportContent" class="report-content">
+          <details id="siegeReport" class="report-formula-details" hidden>
+            <summary>城门受击记录 · 最近 40 次</summary>
+            <div class="siege-scroll">
+              <table><thead><tr><th>时间</th><th>受击方</th><th>伤害来源</th><th>计算</th><th>实扣</th><th>剩余生命</th></tr></thead>
+                <tbody id="siegeBody"></tbody>
+              </table>
+            </div>
+          </details>
           <details id="reportFormula" class="report-formula-details" open>
             <summary><span class="formula-collapsed-label">查看计算公式</span><span class="formula-expanded-label">收起计算公式</span></summary>
             <div class="formula"><b>估算公式（6秒交战窗口）：</b><br>
@@ -152,7 +160,7 @@
   </div>
   <div id="mobileGate" aria-live="polite"><div class="mobile-gate-card"><strong>请旋转手机至横屏体验</strong><p>横屏后可完整显示三路战场和触控卡牌。</p><button id="mobileEnterBtn" type="button">进入横屏模式</button></div></div>
 </div>
- <script src="./js/crown.js?v=blessings-20261227"></script>
+ <script src="./js/crown.js?v=gate-20261227"></script>
 <script src="./js/offline-rules.js?v=20261227"></script>
 <script src="./js/candy-field.js?v=crown3"></script>
 <script src="./js/ordinary-ai.js?v=blessings-20261227"></script>
@@ -379,6 +387,7 @@ class Game{
      el.inert=locked;
     }
    }
+   this.siegeLog=[];
    this.matchPurchases={player:{potions:0,bursts:0},enemy:{potions:0,bursts:0}};
    this.resetBlessings();blessing?.resetMatch();
    audio.stopGame();this.state='playing';this.timeLeft=this.duration;this.elapsed=0;this.accumulator=0;this.last=0;this.pauseReasons.clear();this.units=[];this.projectiles=[];this.fx=[];this.battleEvents=[];this.texts=[];this.spawnHistory=[];this.nextId=1;this.cannonLaunches=0;this.cannonLaunchesBySide={player:0,enemy:0};this.lastCannonShot=null;this.burstUses=0;this.crownBarrages=0;this.coins={player:rules.coins,enemy:rules.coins};this.potionArmed={player:null,enemy:null};this.cool={player:{snake:0,lion:0,elephant:0,dragon:0},enemy:{snake:0,lion:0,elephant:0,dragon:0}};this.tacticCool={player:{potion:0,burst:0},enemy:{potion:0,burst:0}};this.aiClock=1.2;this.aiLastDeployAt=-Infinity;this.aiCommander=null;this.selected=null;this.buildPaths();this.resetTowers();this.updateHUD();hideAllOverlays();updateSystemButtons();this.hint(!this.potionEnabled?'拖拽卡牌到任意道路位置部署':'拖拽卡牌到任意道路位置部署；药水拖到卡牌强化下一只');audio.start(true);syncEnvironmentPause();
@@ -558,30 +567,74 @@ class Game{
  }
  moveUnit(u,dt){const dir=u.side==='player'?1:-1,path=this.paths[u.lane],before=u.t;u.t=clamp(u.t+dir*(u.moveRate||1)*u.speed*this.laneScale(u.lane)*dt/path.length,.012,.988);if(this.crown?.hasEffect(3)&&this.crown.owner===u.side&&(before-.5)*dir<=0&&(u.t-.5)*dir>=0){u.lane=Math.floor(Math.random()*3);u.t=dir>0?.97:.03}const p=this.paths[u.lane].at(u.t);u.x=p.x;u.y=p.y;u.facing=this.paths[u.lane].tangent(u.t)+(dir<0?Math.PI:0);
  }
- unitAttack(u,target){u.attackClock=u.interval;u.attackAnim=1;if(target.kind==='unit'){const clashTime=clamp(u.interval*.65,.16,.38);this.fx.push({kind:'clash',x:(u.x+target.x)/2,y:(u.y+target.y)/2,t:clashTime,max:clashTime});}const quake=u.type==='elephant'&&u.heavyReady&&this.has(u.side,'elephant_quake');let mult=u.firstHit||1;u.firstHit=0;if(u.type==='elephant'&&u.heavyReady){mult=rules.skills.elephant.multiplier*(u.buffed?(u.buff.heavyDamage||1):1);u.heavyReady=false;u.charge=0;this.fx.push({kind:'heavy',x:u.x,y:u.y,t:.45,max:.45});}
-  if(this.invading(u)&&this.has(u.side,'press_advantage'))mult*=1.3;
-  const attack=u.attack+(u.type==='lion'?(this.blessings?.[u.side].lionBonus||0):0);
+ unitAttack(u,target){u.attackClock=u.interval;u.attackAnim=1;if(target.kind==='unit'){const clashTime=clamp(u.interval*.65,.16,.38);this.fx.push({kind:'clash',x:(u.x+target.x)/2,y:(u.y+target.y)/2,t:clashTime,max:clashTime});}
+  const heavy=u.type==='elephant'&&u.heavyReady,quake=heavy&&this.has(u.side,'elephant_quake');
+  const strike=heavy?'重击':u.firstHit?'首击':'城门';
+  let mult=u.firstHit||1;u.firstHit=0;
+  if(heavy){mult=rules.skills.elephant.multiplier*(u.buffed?(u.buff.heavyDamage||1):1);u.heavyReady=false;u.charge=0;this.fx.push({kind:'heavy',x:u.x,y:u.y,t:.45,max:.45});}
+  const bonus=u.type==='lion'?(this.blessings?.[u.side].lionBonus||0):0;
+  const attack=u.attack+bonus,press=this.invading(u)&&this.has(u.side,'press_advantage');
+  // Capture modifiers at launch, even when the projectile lands after a blessing change.
+  const siege=target.kind==='tower'?{strike,bonus,mult,press}:null;
+  if(press)mult*=1.3;
   const targets=[];if(target.kind==='tower')targets.push(target);else if(UNIT_DATA[u.type].aoe){for(const v of this.units)if(!v.dead&&!v.host&&v.side!==u.side&&Math.hypot(v.x-u.x,v.y-u.y)<=u.range*this.laneScale(u.lane)+v.size*.35*this.unitScale())targets.push(v);}else targets.push(target);
+  const gate=siege?this.paths[u.lane].at(target.side==='player'?0:1):null;
   if(u.type==='dragon'){
-   for(const v of targets){this.projectiles.push({kind:'fire',x:u.x,y:u.y,tx:v.x,ty:v.y,target:v,source:u,speed:520*this.laneScale(u.lane),damage:attack*mult});}
+   for(const v of targets){
+    const aim=gate||v;
+    this.projectiles.push({kind:'fire',x:u.x,y:u.y,tx:aim.x,ty:aim.y,target:v,source:u,speed:520*this.laneScale(u.lane),damage:attack*mult,siege});
+   }
   }else{
-   for(const v of targets){this.resolveUnitHit(u,v,attack*mult);if(quake&&v.kind==='unit'&&!v.dead)v.stun=2}
-   this.fx.push({kind:u.type==='elephant'?'slam':'slash',x:target.x,y:target.y,t:.28,max:.28,side:u.side});audio.sfx('hit');
+   for(const v of targets){this.resolveUnitHit(u,v,attack*mult,siege);if(quake&&v.kind==='unit'&&!v.dead)v.stun=2}
+   const impact=gate||target;
+   this.fx.push({kind:u.type==='elephant'?'slam':'slash',x:impact.x,y:impact.y,t:.28,max:.28,side:u.side});
+   if(!gate)audio.sfx('hit');
   }
  }
- resolveUnitHit(u,v,amount){if(v.dead||v.host)return;
+ resolveUnitHit(u,v,amount,siege){if(v.dead||v.host)return;
   const ratio=u.type==='gorilla'&&this.has(u.side,'gorilla_undying')?1-u.hp/u.maxHp:0;
-  const dealt=v.kind==='tower'?this.damageTower(v,amount):this.damage(v,amount,u,'attack',true);
+  const dealt=v.kind==='tower'?this.damageTower(v,amount,u,siege):this.damage(v,amount,u,'attack',true);
   if(ratio>0)this.heal(u,dealt*ratio);
   if(v.kind==='tower')return;
   if(u.type==='snake'&&!v.dead){const pd=rules.skills.snake.damage*(u.buffed?(u.buff.poisonDamage||1):1),dur=rules.skills.snake.duration*(u.buffed?(u.buff.poisonDuration||1):1);v.poisons.push({dps:pd,t:dur,source:u});}
   if(u.type==='dragon'&&!v.dead){v.burnDps=rules.skills.dragon.damage*(u.buffed?(u.buff.burnDamage||1):1);v.burn=rules.skills.dragon.duration*(u.buffed?(u.buff.burnDuration||1):1);if(this.has(u.side,'dragon_eternal_flame')){v.burn=Infinity;v.burnDps+=v.maxHp*.02}}
  }
- damage(target,amount,source,kind='attack',show=true){if(target.dead||target.host)return 0;amount*=1-this.reduction(target);if(target.kind==='unit'&&source?.kind==='unit')target.contributors[source.id]=true;const before=target.hp;target.hp=Math.max(0,target.hp-amount);target.hitFlash=1;if(show&&amount>=2)this.texts.push({x:target.x,y:target.y-25,text:`-${Math.round(amount)}`,t:.7,max:.7,color:kind==='dot'?'#c882ff':'#fff0b5'});const dealt=before-target.hp;
+ damage(target,amount,source,kind='attack',show=true){if(target.dead||target.host)return 0;amount*=1-this.reduction(target);if(target.kind==='unit'&&source?.kind==='unit')target.contributors[source.id]=true;const before=target.hp;target.hp=Math.max(0,target.hp-amount);target.hitFlash=1;if(show&&amount>=2)this.texts.push({x:target.x,y:target.y-25,text:`${kind==='cannon'?'炮 ':''}-${Math.round(amount)}`,t:.7,max:.7,color:kind==='dot'?'#c882ff':'#fff0b5'});const dealt=before-target.hp;
   if(target.hp<=0&&!target.revivedOnce&&this.has(target.side,'second_wind')){target.revivedOnce=true;target.hp=target.maxHp*rules.blessing.reviveHpRatio;this.fx.push({kind:'lionHeal',x:target.x,y:target.y,t:.75,max:.75});return dealt}
   if(target.hp<=0){target.dead=true;this.onFallen(target,source);target.remove=true;this.fx.push({kind:'death',x:target.x,y:target.y,t:.6,max:.6,side:target.side});audio.sfx('death');for(const lion of this.units){if(!lion.dead&&lion.type==='lion'&&lion.side!==target.side&&target.contributors[lion.id]){if(this.has(lion.side,'lion_king'))this.blessings[lion.side].lionBonus+=5;const h=rules.skills.lion.heal*(lion.buffed?(lion.buff.killHeal||1):1);this.heal(lion,h,true);this.fx.push({kind:'lionHeal',x:lion.x,y:lion.y,t:.75,max:.75});}}}return dealt;}
  heal(u,a,show=true){if(u.dead)return;const old=u.hp;u.hp=Math.min(u.maxHp,u.hp+a);if(show&&u.hp>old)this.texts.push({x:u.x,y:u.y-32,text:`+${Math.round(u.hp-old)}`,t:.7,max:.7,color:'#8effb0'});}
- damageTower(t,a){if(t.hp<=0)return 0;const before=t.hp;t.hp=Math.max(0,t.hp-a);t.hitFlash=1;t.shake=.2;this.texts.push({x:t.x+(t.side==='player'?35:-35),y:t.y-70,text:`-${Math.round(a)}`,t:.8,max:.8,color:'#ffd0a5'});audio.sfx('hit');return before-t.hp;}
+ damageTower(t,amount,source=null,siege={}){
+  const {strike:label='城门',bonus=0,mult=1,press=false}=siege;
+  if(t.hp<=0)return 0;
+  const before=t.hp;
+  t.hp=Math.max(0,before-amount);
+  const dealt=before-t.hp;
+  t.hitFlash=1;t.shake=.2;
+  // One last-hit readout per gate. Never add multiple hits into one displayed attack.
+  const lane=source?.lane??1,slot=label==='雷霆'?3:lane;
+  let name=label,formula=String(amount);
+  if(source){
+   name=(source.mirror?'镜像·':source.shadowClone?'分身·':'')+UNIT_DATA[source.type].name;
+   formula=(source.buffed?'药水 ':'')+source.attack;
+   if(bonus)formula='('+formula+' + 百兽之王 '+bonus+')';
+   if(mult!==1)formula+=' × '+mult+' '+label;
+   if(press)formula+=' × 1.3 乘胜追击';
+  }else if(label==='雷霆'){
+   name='雷霆裁决';formula=t.maxHp+' × '+Math.round(100*rules.crown.lightning)+'%';
+  }
+  const time=Math.floor(this.elapsed*10+1e-7);
+  const at=Math.floor(time/600)+':'+String(Math.floor(time/10)%60).padStart(2,'0')+'.'+time%10;
+  if(this.siegeLog.length>=40)this.siegeLog.shift();
+  this.siegeLog.push([at,t.side==='player'?'蓝方':'红方',name,formula,Number(dealt.toFixed(2)),Number(t.hp.toFixed(2))]);
+  let hit=this.texts.find(f=>f.wall===t.side&&f.slot===slot);
+  if(!hit){
+   hit={wall:t.side,slot,lane};
+   this.texts.push(hit);
+  }
+  const life=slot===3?1.6:.75;
+  Object.assign(hit,{text:label+' −'+Number(dealt.toFixed(2)),type:source?.type,t:life,max:life});
+  audio.sfx('hit');return dealt;
+ }
  updateCannons(dt){for(const side of ['player','enemy']){const t=this.towers[side];t.hitFlash=Math.max(0,t.hitFlash-dt*5);t.shake=Math.max(0,t.shake-dt);t.shotClock=Math.max(0,t.shotClock-dt);t.recoil=Math.max(0,t.recoil-dt*5.5);
    if(!this.guardCannonsEnabled)continue;
    const candidates=this.units.filter(u=>!u.dead&&!u.host&&u.side!==side&&Math.hypot(u.x-t.x,u.y-t.y)<=t.range);let target=null;if(candidates.length)target=candidates.sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y))[0];
@@ -589,7 +642,7 @@ class Game{
    }else if(target){const aim=this.aimAngle(t,target);t.angle+=shortestAngleDelta(t.angle,aim);if(t.shotClock<=0){t.windup=GUARD_CANNON.windup;t.targetId=target.id;}}
    else{const rest=side==='player'?0:Math.PI;t.angle+=shortestAngleDelta(t.angle,rest)*clamp(dt*2.4,0,1);}
   }}
-  updateProjectiles(dt){for(const p of this.projectiles){if(p.dead)continue;if(p.target&&!p.target.dead){p.tx=p.target.x;p.ty=p.target.y;}const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy),step=p.speed*dt;if(d<=step+5){p.x=p.tx;p.y=p.ty;p.dead=true;if(p.target&&!p.target.dead){if(p.kind==='cannon')this.damage(p.target,p.damage,p.source,'cannon',true);else{this.resolveUnitHit(p.source,p.target,p.damage);audio.sfx('hit');}}const life=p.kind==='cannon'?FX_TIMING.cannonExplosion:.38;this.fx.push({kind:p.kind==='cannon'?'explosion':'fireHit',x:p.x,y:p.y,t:life,max:life,side:p.source.side});}else{p.px=p.x;p.py=p.y;p.x+=dx/d*step;p.y+=dy/d*step;}}
+  updateProjectiles(dt){for(const p of this.projectiles){if(p.dead)continue;if(p.target&&!p.target.dead&&p.target.kind!=='tower'){p.tx=p.target.x;p.ty=p.target.y;}const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy),step=p.speed*dt;if(d<=step+5){p.x=p.tx;p.y=p.ty;p.dead=true;if(p.target&&!p.target.dead){if(p.kind==='cannon')this.damage(p.target,p.damage,p.source,'cannon',true);else{this.resolveUnitHit(p.source,p.target,p.damage,p.siege);if(!p.siege)audio.sfx('hit');}}const life=p.kind==='cannon'?FX_TIMING.cannonExplosion:.38;this.fx.push({kind:p.kind==='cannon'?'explosion':'fireHit',x:p.x,y:p.y,t:life,max:life,side:p.source.side});}else{p.px=p.x;p.py=p.y;p.x+=dx/d*step;p.y+=dy/d*step;}}
   this.projectiles=this.projectiles.filter(p=>!p.dead);
  }
  updateBattleEvents(dt){
@@ -627,7 +680,7 @@ class Game{
  }
  updateTacticDom(el,cd,max,poor){el.style.filter=poor||cd>0?'grayscale(.55) brightness(.7)':'';el.querySelector('.cool-mask').style.height=`${cd/max*100}%`;el.querySelector('.cool-label').textContent=cd>0?cd.toFixed(1):'';}
  rebuildStaticBackground(){CandyField.releaseCanvas(this.staticBg);this.staticBg=CandyField.background(this.field,renderDpr());this.staticBgDpr=renderDpr();}
- render(){const dpr=renderDpr();if(!this.staticBg||this.staticBgDpr!==dpr)this.rebuildStaticBackground();ctx.clearRect(0,0,W,H);ctx.drawImage(this.staticBg,0,0,W,H);if(this.crownEnabled)this.crown?.draw(ctx,this);this.drawBases();this.drawSelection();for(const f of this.fx)if(f.kind==='burstPending')this.drawFx(f);const arr=[...this.units].sort((a,b)=>a.y-b.y);for(const u of arr)this.drawUnit(u);for(const p of this.projectiles)this.drawProjectile(p);for(const f of this.fx)if(f.kind!=='burstPending')this.drawFx(f);for(const t of this.texts)this.drawText(t);if(this.crownEnabled)this.crown?.drawStorm(ctx,this,W,H);}
+ render(){const dpr=renderDpr();if(!this.staticBg||this.staticBgDpr!==dpr)this.rebuildStaticBackground();ctx.clearRect(0,0,W,H);ctx.drawImage(this.staticBg,0,0,W,H);if(this.crownEnabled)this.crown?.draw(ctx,this);this.drawBases();this.drawSelection();for(const f of this.fx)if(f.kind==='burstPending')this.drawFx(f);const arr=[...this.units].sort((a,b)=>a.y-b.y);for(const u of arr)this.drawUnit(u);for(const p of this.projectiles)this.drawProjectile(p);for(const f of this.fx)if(f.kind!=='burstPending')this.drawFx(f);for(const t of this.texts)if(!t.wall)this.drawText(t);if(this.crownEnabled)this.crown?.drawStorm(ctx,this,W,H);for(const t of this.texts)if(t.wall)this.drawGateHit(t);}
 
  drawBases(){this.drawTower(this.towers.player);this.drawTower(this.towers.enemy);}
  drawTower(t){
@@ -708,6 +761,23 @@ class Game{
   else if(f.kind==='lionHeal'){ctx.globalAlpha=1-q;ctx.strokeStyle='#8effb0';ctx.lineWidth=4*(1-q)+1;ctx.shadowColor='#52ff87';ctx.shadowBlur=10;ctx.beginPath();ctx.arc(0,0,12+q*32,0,TAU);ctx.stroke();ctx.fillStyle='#8effb0';for(let i=0;i<4;i++){const a=-Math.PI/2+i*TAU/4+q*.7,x=Math.cos(a)*(18+q*23),y=Math.sin(a)*(14+q*20)-q*16;ctx.save();ctx.translate(x,y);ctx.scale(.65,.65);ctx.beginPath();ctx.moveTo(0,6);ctx.bezierCurveTo(-14,-3,-8,-14,0,-6);ctx.bezierCurveTo(8,-14,14,-3,0,6);ctx.fill();ctx.restore();}}
   else if(f.kind==='death'){ctx.globalAlpha=1-q;for(let i=0;i<9;i++){const a=i*2.4;ctx.fillStyle=f.side==='player'?'#68bfff':'#ff6d78';ctx.fillRect(Math.cos(a)*(q*36),Math.sin(a)*(q*36),5,5);}}
   ctx.restore();}
+ drawGateHit(hit){
+  const left=hit.wall==='player',gate=this.paths[hit.lane].at(left?0:1);
+  const pos=CandyField.project(this.field,gate.x,gate.y),bolt=hit.slot===3;
+  const size=clamp(this.unitScale()*13,11,23),h=size*1.65;
+  ctx.save();
+  ctx.font='bold '+size+'px "Microsoft YaHei",sans-serif';
+  const icon=hit.type?size*1.35:0,w=ctx.measureText(hit.text).width+size+icon;
+  const x=clamp(pos.x+(left?-1:1)*this.field.rw*.66,w/2+3,W-w/2-3);
+  const y=pos.y-this.field.rw*.65-(bolt?1.75:.55)*h;
+  ctx.translate(x,y);ctx.globalAlpha=Math.min(1,hit.t/.18);
+  CandyField.rr(ctx,-w/2,-h/2,w,h,h/2);
+  ctx.fillStyle=bolt?'#54315f':'#542f30';ctx.fill();
+  ctx.lineWidth=Math.max(1,size*.08);ctx.strokeStyle='#ffd985';ctx.stroke();
+  if(icon)MobileEmoji.draw(ctx,UNIT_ICONS[hit.type],-w/2+size*.97,0,size*1.15);
+  ctx.fillStyle='#fff2bb';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(hit.text,icon/2,0);ctx.restore();
+ }
  drawText(t){const p=CandyField.project(this.field,t.x,t.y);ctx.save();ctx.translate(p.x,p.y);ctx.scale(this.unitScale()*p.k,this.unitScale()*p.k);ctx.globalAlpha=clamp(t.t/.25,0,1);ctx.font='bold 17px Microsoft YaHei';ctx.textAlign='center';ctx.fillStyle=t.color;ctx.strokeStyle='rgba(110,69,42,.85)';ctx.lineWidth=3;const y=-(1-t.t/t.max)*28;ctx.strokeText(t.text,0,y);ctx.fillText(t.text,0,y);ctx.restore();}
 
 }
@@ -970,7 +1040,15 @@ $('#topButtons').addEventListener('click',()=>closeGameMenu());
 document.addEventListener('keydown',e=>{if(settings.open)return;if(e.key==='Escape'){if(!blessing.handleEscape()&&!closeReport()){if($('#topButtons').classList.contains('open')){closeGameMenu();$('#menuBtn').focus();}else if(game.state==='playing'||game.state==='paused')togglePause();}}});
 $('#homeBtn').addEventListener('click',returnHome);$('#pauseBtn').addEventListener('click',togglePause);$('#backMenuBtn').addEventListener('click',returnHome);
 let reportReturnState='menu';
-function showReport(){reportReturnState=game.state;game.setPause('report',true);$('#reportFormula').open=!mobilePerformanceMode;$('#reportContent').scrollTop=0;$('#reportOverlay').classList.remove('hidden');shell.classList.add('report-open');updateSystemButtons();}
+function showReport(){
+ const history=$('#siegeReport'),body=$('#siegeBody');
+ history.hidden=!game.siegeLog?.length;history.open=false;
+ body.replaceChildren();
+ for(const entry of [...(game.siegeLog||[])].reverse()){
+  const row=body.insertRow();
+  for(const value of entry)row.insertCell().textContent=value;
+ }
+ reportReturnState=game.state;game.setPause('report',true);$('#reportFormula').open=!mobilePerformanceMode;$('#reportContent').scrollTop=0;$('#reportOverlay').classList.remove('hidden');shell.classList.add('report-open');updateSystemButtons();}
 function closeReport(){if($('#reportOverlay').classList.contains('hidden'))return false;$('#reportOverlay').classList.add('hidden');shell.classList.remove('report-open');game.setPause('report',false);updateSystemButtons();return true;}
 $('#reportBtn').addEventListener('click',showReport);$('#menuReportBtn').addEventListener('click',showReport);$('#closeReportBtn').addEventListener('click',closeReport);
 $('#menuBlessingBtn').addEventListener('click',()=>blessing.openGallery('draw'));

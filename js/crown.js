@@ -78,7 +78,7 @@ class CrownContest {
   }
   if(this.awardEffects.includes(4)){
    const target=game.towers[this.owner==='player'?'enemy':'player'];
-   game.damageTower(target,target.maxHp*this.rules.lightning);
+   game.damageTower(target,target.maxHp*this.rules.lightning,null,{strike:'雷霆'});
    this.storm=2.3;
   }
   if(this.awardEffects.includes(5)&&game.crownBarrage){
