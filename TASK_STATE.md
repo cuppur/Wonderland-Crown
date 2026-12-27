@@ -1,3 +1,16 @@
+# 属性表同步 · 2026-12-27
+
+- 20261209.xlsx 同名更新 1DF8C6DF。调整疾风、余烬、赏金、炼金、狮象龙狐、星陨和双重王权，保留同时在场 24 分身上限。静态校验和双方赐福回归通过。
+
+# 单位属性表同步（20261209 二次更新） · 2026-12-09
+
+- 重新读取 `单位属性表/20261209.xlsx`（SHA256 95DD5471…22ECC31），`tests/verify_game.py` 的期望哈希已同步。
+- 王冠：生命复苏回复倍率 500%→300%（`crown.renew=3`），王者号令攻速/移速 50%→30%（`crown.command=1.3`），新增第 6 种效果「全线炮火」——立即向三条道路各齐射一次完整爆裂炮阵，不耗金币与冷却（`Game.crownBarrage()`，`CROWN_INSTANT` 集合管理瞬发效果）。
+- 王权赐福：镜像军团复制体生命 40%→30%（`blessing.mirrorHpRatio`）；星陨之灾改为命中目标最大生命值 20%，不再加 100 固定伤害（`blessing.starfall` 去掉 `baseDamage`）。
+- 单位、药水、加农炮、城墙、金币数值与上一版一致，无需改动。
+- 回归：`python tests/verify_game.py --require-balance-table`、`playtest_balance`、`playtest_blessing`、`playtest_rules`、`playtest_three_lane`、`playtest_mobile`、`playtest_cache`、`playtest_ai` 全部 PASS；`playtest_launcher` 因根目录缺少「一键启动.cmd」失败（既有环境缺失，非本次改动）。
+- Android 并行版「奇境王冠-3」重建为 2026.12.09.2（versionCode 20261211），已用 `adb install -r` 覆盖安装到 479901bd（2509FPN0BC），真机首页截图 `output/android/mobile3-20261209-2-home.png`。
+
 # 单位属性表同步 · 2026-12-09
 
 - 同步最新版 20261209.xlsx 和离线规则。城墙 15000，守卫炮射程以两面城墙的实际内侧间距为基准。王冠普通单位每秒贡献 2 点，效果结束后休眠 20 秒。
@@ -45,3 +58,4 @@
 
 - 2026-12-09：移除首页底部版本小字。独立版「奇境王冠-3」已通过 USB 安装并在真机打开首页。
 - 2026-12-09：首页时长滑块改用指针捕获与逐分钟吸附，重绘宝石滑钮和刻度。在奇境王冠-3 真机版 2026.12.09.1 实测左拖到 1 分钟、右拖到无限时。
+

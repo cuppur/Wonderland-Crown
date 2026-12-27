@@ -68,7 +68,7 @@ const CARDS = [
     category: '通用强化',
     name: '疾风行军',
     icon: 'wing',
-    effect: '全军移动速度提高 15%'
+    effect: '全军移动速度提高 20%'
   },
   {
     id: 'iron_body',
@@ -110,7 +110,7 @@ const CARDS = [
     category: '通用强化',
     name: '死亡余烬',
     icon: 'ember',
-    effect: '棋子死亡时爆炸，对附近敌军造成阵亡棋子 20% 最大生命值的伤害'
+    effect: '棋子死亡时爆炸，对附近敌军造成阵亡棋子 30% 最大生命值的伤害'
   },
   {
     id: 'bounty_hunter',
@@ -118,7 +118,7 @@ const CARDS = [
     category: '通用强化',
     name: '赏金猎人',
     icon: 'bounty',
-    effect: '每击杀 10 个敌军获得 5 金币'
+    effect: '每击杀 1 个敌军获得 1 金币'
   },
   {
     id: 'alchemist',
@@ -126,7 +126,7 @@ const CARDS = [
     category: '通用强化',
     name: '炼金术士',
     icon: 'alchemy',
-    effect: '魔力药水冷却时间和购买费用降低 20%'
+    effect: '魔力药水冷却时间和购买费用降低 30%'
   },
   {
     id: 'last_stand',
@@ -166,7 +166,7 @@ const CARDS = [
     category: '狮-专属强化',
     unit: 'lion',
     name: '百兽之王',
-    effect: '参与击杀后永久提高狮子卡牌 3 点攻击力，可继承给后续棋子，无限叠加'
+    effect: '参与击杀后永久提高狮子卡牌 5 点攻击力，可继承给后续棋子，无限叠加'
   },
   {
     id: 'elephant_quake',
@@ -174,7 +174,7 @@ const CARDS = [
     category: '象-专属强化',
     unit: 'elephant',
     name: '地动山摇',
-    effect: '重击附带范围 1s 眩晕'
+    effect: '重击附带范围 2s 眩晕'
   },
   {
     id: 'dragon_eternal_flame',
@@ -182,7 +182,7 @@ const CARDS = [
     category: '龙-专属强化',
     unit: 'dragon',
     name: '不灭龙炎',
-    effect: '被燃烧的敌人会永久燃烧直到阵亡，并且龙的火焰每秒额外扣除目标 1% 最大生命值'
+    effect: '被燃烧的敌人会永久燃烧直到阵亡，并且龙的火焰每秒额外扣除目标 2% 最大生命值'
   },
   {
     id: 'deer_revival',
@@ -214,7 +214,7 @@ const CARDS = [
     category: '狐狸-专属强化',
     unit: 'fox',
     name: '千影之术',
-    effect: '首次击杀敌军后，可再次召唤分身；本体和分身都适用，不限次数'
+    effect: '每次参与击杀敌军后，可再次召唤分身；本体和分身都适用，不限次数'
   },
 
   // ================= 三阶：琉璃星糖（5张） =================
@@ -224,7 +224,7 @@ const CARDS = [
     category: '通用强化',
     name: '镜像军团',
     icon: 'mirror',
-    effect: '每次部署动物时，附带一个只有本体 40% 生命值的复制体'
+    effect: '每次部署动物时，附带一个只有本体 30% 生命值的复制体'
   },
   {
     id: 'second_wind',
@@ -240,7 +240,7 @@ const CARDS = [
     category: '通用强化',
     name: '星陨之灾',
     icon: 'meteor',
-    effect: '每 10 秒向敌军最密集处降下陨石，对命中的每名敌军造成 100 + 其最大生命值 10% 的伤害'
+    effect: '每 10 秒向敌军最密集处降下陨石，对命中的每名敌军造成其最大生命值 30% 的伤害'
   },
   {
     id: 'dual_sovereignty',
@@ -248,7 +248,7 @@ const CARDS = [
     category: '通用强化',
     name: '双重王权',
     icon: 'dualCrown',
-    effect: '获得皇冠时，同时触发两种不同的皇冠效果，但持续型效果的持续时间减少 30%'
+    effect: '获得皇冠时，同时触发两种不同的皇冠效果'
   },
   {
     id: 'counter_horn',

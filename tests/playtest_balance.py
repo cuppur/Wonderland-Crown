@@ -95,19 +95,20 @@ try:
           check(g.crown.progress===0,'equal pressure');g.units.push(unit('player','ant',.6));g.crown.update(g,1);
           check(Math.abs(g.crown.progress-.4)<1e-8,'ant pressure');
           const random=Math.random;
-          try {for(let effect=0;effect<5;effect++){
-            g.start();g.units=[unit('player','lion',.6)];Math.random=()=>(effect+.5)/5;
+          try {for(let effect=0;effect<6;effect++){
+            g.start();g.units=[unit('player','lion',.6)];Math.random=()=>(effect+.5)/6;
             g.crown.progress=99;g.crown.update(g,1);
             check(g.crown.owner==='player' && g.crown.progress===0,'shared award');
             if(effect===0)check(g.crown.moveRate('enemy')===.7&&g.crown.moveRate('player')===1,'frost slows the opposing side only');
-            if(effect===1)check(g.crown.regenRate('player')===5&&g.crown.regenRate('enemy')===1,'renewal boosts the winner only');
-            if(effect===2)check(g.crown.moveRate('player')===1.5&&g.crown.attackRate('player')===1.5,'command boosts move and attack');
+            if(effect===1)check(g.crown.regenRate('player')===3&&g.crown.regenRate('enemy')===1,'renewal boosts the winner only');
+            if(effect===2)check(g.crown.moveRate('player')===1.3&&g.crown.attackRate('player')===1.3,'command boosts move and attack');
             if(effect===3){
               const worker=unit('player','lion',.499);g.moveUnit(worker,1/60);g.moveUnit(worker,1/60);
               check(worker.t>=.97,'portal teleports crossing allies to the opposing gate');
             }
             if(effect===4)check(g.towers.enemy.hp===12000 && g.crown.cooldown===20,'single lightning');
-            else {check(g.crown.remaining===20,'effect duration');g.crown.update(g,20);check(g.crown.cooldown===20,'rest');}
+            if(effect===5)check(g.battleEvents.length===30 && g.crownBarrages===1 && g.coins.player===15 && g.tacticCool.player.burst===0 && g.crown.cooldown===20,'crown barrage fires all three lanes for free');
+            if(effect<4) {check(g.crown.remaining===20,'effect duration');g.crown.update(g,20);check(g.crown.cooldown===20,'rest');}
             g.crown.update(g,30);g.crown.update(g,1);check(g.crown.progress===2,'contest resumes');
           }} finally {Math.random=random}
         }""")
@@ -119,7 +120,7 @@ try:
             page.evaluate("__balance.game.render()")
             page.screenshot(path=str(OUT / f'crown-red70-{width}.png'))
         page.evaluate("""()=>{const g=__balance.game;const random=Math.random;
-          try {Math.random=()=>.5;g.crown.update(g,30);g.elapsed=50;g.updateHUD();g.render()}
+          try {Math.random=()=>.4;g.crown.update(g,30);g.elapsed=50;g.updateHUD();g.render()}
           finally{Math.random=random}}""")
         assert page.locator('#modeLabel').inner_text() == '敌方 · 王者号令 20s'
         assert page.locator('#crownBanner').get_attribute('data-side') == 'enemy'
@@ -127,7 +128,7 @@ try:
         for width,height in [(1920,1080),(844,390)]:
             page.set_viewport_size({'width':width,'height':height})
             page.wait_for_timeout(200)
-            for effect, label in enumerate(["frost", "renewal", "command", "portal", "lightning"]):
+            for effect, label in enumerate(["frost", "renewal", "command", "portal", "lightning", "barrage"]):
                 page.evaluate("""effect=>{const g=__balance.game,random=Math.random;
                   try {
                     g.start();
@@ -135,7 +136,7 @@ try:
                                   ['enemy','dragon',0,.65],['enemy','elephant',1,.46],['enemy','fox',2,.7]];
                     g.units=lineup.map(args=>g.createUnit(...args));
                     g.units.forEach((u,i)=>{u.hp*=.70+i*.045});
-                    Math.random=()=>(effect+.5)/5;
+                    Math.random=()=>(effect+.5)/6;
                     g.crown.progress=99;
                     g.crown.update(g,.4);
                     g.crown.update(g,.62);
@@ -147,13 +148,13 @@ try:
                 assert banner.get_attribute('data-side') == 'player'
                 assert banner.get_attribute('data-effect') == str(effect)
                 assert banner.locator('.crown-banner-name').inner_text() == [
-                    '永冬降临','生命复苏','王者号令','时空裂隙','雷霆裁决'][effect]
-                assert banner.locator('.crown-banner-clock').inner_text() == ('即发' if effect == 4 else '20s')
+                    '永冬降临','生命复苏','王者号令','时空裂隙','雷霆裁决','全线炮火'][effect]
+                assert banner.locator('.crown-banner-clock').inner_text() == ('即发' if effect >= 4 else '20s')
                 assert banner.evaluate("(node)=>getComputedStyle(node).pointerEvents") == 'none'
                 page.wait_for_timeout(450)
                 page.screenshot(path=str(OUT / f'crown-opening-{label}-{width}.png'))
                 page.evaluate("__balance.game.crown.update(__balance.game,3);__balance.game.updateHUD()")
-                if effect == 4:
+                if effect >= 4:
                     assert banner.is_hidden()
                 else:
                     assert banner.is_visible() and banner.get_attribute('data-stage') == 'active'

@@ -1,10 +1,13 @@
 const CROWN_ANNOUNCEMENTS=[
  ['❄','敌军移动速度降低 30%','#50cbff'],
- ['✚','己方生命回复速度 ×5','#57e798'],
- ['»','己方移动与攻击速度提高 50%','#ffc445'],
+ ['✚','己方生命回复速度 ×3','#57e798'],
+ ['»','己方移动与攻击速度提高 30%','#ffc445'],
  ['✧','穿越中央传送门，直达敌方城门','#bc91ff'],
- ['ϟ','敌方城堡失去 20% 最大生命','#ffe184']
+ ['ϟ','敌方城堡失去 20% 最大生命','#ffe184'],
+ ['✹','三条道路同时齐射爆裂炮阵','#ff9a5c']
 ];
+// Instant effects never occupy the sustained slot; they resolve on award.
+const CROWN_INSTANT=new Set([4,5]);
 const CROWN_INTRO_SECONDS=2.8;
 class CrownContest {
  static reduceMotion=matchMedia("(prefers-reduced-motion: reduce)");
@@ -18,6 +21,7 @@ class CrownContest {
   this.awardEffects=[];
   this.cooldown=0;
   this.storm=0;
+  this.volley=0;
   this.intro=0;
   this.effectIndex=-1;
   this.burst=0;
@@ -30,6 +34,7 @@ class CrownContest {
   this.intro=Math.max(0,this.intro-dt);
   this.burst=Math.max(0,this.burst-dt);
   this.storm=Math.max(0,this.storm-dt);
+  this.volley=Math.max(0,this.volley-dt);
   if(this.remaining>0){
    this.remaining=Math.max(0,this.remaining-dt);
    if(this.remaining===0){this.active=-1;this.cooldown=this.rules.cooldown}
@@ -76,11 +81,15 @@ class CrownContest {
    game.damageTower(target,target.maxHp*this.rules.lightning);
    this.storm=2.3;
   }
-  this.active=this.awardEffects.find(i=>i!==4)??-1;
-  if(this.active>=0)this.remaining=this.rules.duration*(dual ? .7 : 1);
+  if(this.awardEffects.includes(5)&&game.crownBarrage){
+   game.crownBarrage(this.owner);
+   this.volley=2.3;
+  }
+  this.active=this.awardEffects.find(i=>!CROWN_INSTANT.has(i))??-1;
+  if(this.active>=0)this.remaining=this.rules.duration;
   else this.cooldown=this.rules.cooldown;
  }
- hasEffect(index){return this.active===index||(this.active>=0&&this.awardEffects.length===2&&this.awardEffects.includes(index)&&index!==4)}
+ hasEffect(index){return this.active===index||(this.active>=0&&this.awardEffects.length===2&&this.awardEffects.includes(index)&&!CROWN_INSTANT.has(index))}
  attackRate(side){return this.hasEffect(2)&&this.owner===side?this.rules.command:1}
  moveRate(side){return this.hasEffect(0)&&this.owner!==side?this.rules.frost:this.attackRate(side)}
  regenRate(side){return this.hasEffect(1)&&this.owner===side?this.rules.renew:1}
@@ -130,6 +139,7 @@ class CrownContest {
  label(testMatch=false){
   if(this.remaining>0&&this.awardEffects.length===2)return (this.owner==="player"?"蓝方":"红方")+" · "+this.awardEffects.map(i=>this.rules.effects[i]).join(" ＋ ")+" "+Math.ceil(this.remaining)+"s";
   if(this.storm>0)return this.rules.effects[4];
+  if(this.volley>0)return this.rules.effects[5];
   if(this.remaining>0)return (this.owner==='player'?(testMatch?'蓝方':'我方'):(testMatch?'红方':'敌方'))+' · '+this.rules.effects[this.active]+' '+Math.ceil(this.remaining)+'s';
   if(this.cooldown>0)return '王冠休眠 '+Math.ceil(this.cooldown)+'s';
   if(!this.invasion.some(Boolean))return '王冠待争夺';
@@ -224,7 +234,7 @@ class CrownContest {
   }
  }
  drawActivation(ctx,game,center,size){
-  if(this.intro<=0||this.effectIndex===4)return;
+  if(this.intro<=0||CROWN_INSTANT.has(this.effectIndex))return;
   const index=this.effectIndex, color=CROWN_ANNOUNCEMENTS[index][2];
   const elapsed=CROWN_INTRO_SECONDS-this.intro;
   const motion=!CrownContest.reduceMotion.matches;
@@ -263,7 +273,7 @@ class CrownContest {
  drawEffects(ctx,game,point,center,size){
   if(this.active<0)return;
   const effects=this.awardEffects.length===2?this.awardEffects:[this.active];
-  for(const effect of effects)if(effect!==4)this.drawEffect(ctx,game,point,center,size,effect);
+  for(const effect of effects)if(!CROWN_INSTANT.has(effect))this.drawEffect(ctx,game,point,center,size,effect);
  }
  drawEffect(ctx,game,point,center,size,effect){
   if(effect<0)return;

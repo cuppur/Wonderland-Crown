@@ -16,7 +16,7 @@ STYLE = ROOT / "css" / "style.css"
 TABLE_DIR = ROOT / "单位属性表"
 EXPECTED_TABLE = "20261209.xlsx"
 EXPECTED_TABLE_SHA256 = {
-    "A06036DC4B9129785FBEA5DABF861E1923D022E230C465AD2B8A93682AEB992D",
+    "1DF8C6DFC9CE3170E32B02C3CFEBFAC85D230BF35D3BD185859EE194F3595CFA",
 }
 
 
@@ -56,7 +56,7 @@ if args.require_balance_table:
     print(f"[PASS] 本地属性表 {latest.name} 日期与哈希一致")
 
 html_source = HTML.read_text(encoding="utf-8")
-source = html_source + "\n" + STYLE.read_text(encoding="utf-8") + "\n" + (ROOT / "js/candy-field.js").read_text(encoding="utf-8") + "\n" + (ROOT / "js/ordinary-ai.js").read_text(encoding="utf-8")
+source = html_source + "\n" + STYLE.read_text(encoding="utf-8") + "\n" + (ROOT / "js/candy-field.js").read_text(encoding="utf-8") + "\n" + (ROOT / "js/ordinary-ai.js").read_text(encoding="utf-8") + "\n" + (ROOT / "js/crown.js").read_text(encoding="utf-8")
 
 import json
 rules = json.loads((ROOT / "assets/data/game-rules.json").read_text(encoding="utf-8"))
@@ -68,6 +68,14 @@ assert "广场花砖" not in (ROOT / "js/candy-field.js").read_text(encoding="ut
 assert "count" not in rules["buffs"]["fox"] and rules["buffs"]["fox"]["firstHit"] == 6
 assert rules["units"]["ant"]["name"] == "噬甲蚁群"
 assert rules["skills"]["fox"]["searchRange"] == 200 and rules["skills"]["fox"]["firstHit"] == 3 and rules["crown"]["rate"] == 2 and rules["crown"]["cooldown"] == 20 and rules["crown"]["duration"] == 20
+assert rules["crown"]["renew"] == 3 and rules["crown"]["command"] == 1.3 and rules["crown"]["frost"] == 0.7 and rules["crown"]["lightning"] == 0.2
+assert rules["crown"]["effects"] == ["永冬降临", "生命复苏", "王者号令", "时空裂隙", "雷霆裁决", "全线炮火"]
+assert rules["blessing"]["mirrorHpRatio"] == 0.3
+assert rules["blessing"]["starfall"] == {"period": 10, "targetMaxHpRatio": 0.3}
+require(source, "crownBarrage(side){", "王冠全线炮火三路齐射")
+require(source, "const CROWN_INSTANT=new Set([4,5]);", "王冠瞬发效果集合")
+require(source, "copy.maxHp*=rules.blessing.mirrorHpRatio", "镜像军团复制体生命比例")
+require(source, "u.maxHp*e.maxHpRatio", "星陨按最大生命百分比结算")
 assert len(rules["units"]) == 8 and rules["units"].keys() == rules["buffs"].keys()
 assert 'data-mode="straight"' not in html_source and 'data-mode="cross"' in html_source
 assert [d["regen"] for d in rules["units"].values()] == [10,20,30,20,10,20,10,15]
