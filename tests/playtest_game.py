@@ -64,7 +64,7 @@ with sync_playwright() as pw:
             slider.press("ArrowRight")
         assert slider.input_value() == str(minutes)
         page.locator("#startBtn").click()
-        page.locator("#blessingOverlay .rb-card").first.click()
+        page.locator("#blessingOverlay .rb-card").filter(has_not_text="疾风行军").first.click()
         page.locator("#blessingOverlay").wait_for(state="hidden")
 
     def point(lane=1, t=.82, offroad=False):

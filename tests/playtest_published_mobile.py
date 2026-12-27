@@ -74,10 +74,14 @@ try:
                 frame.wait_for_function("document.readyState==='complete' && typeof CandyField==='object' && typeof MobileEmoji==='object'", timeout=60000)
                 assert game.locator('.mode-option').count() == 1
                 game.locator(f'[data-mode="{mode}"]').click()
+                game.locator('#settingsBtn').click()
+                assert game.locator('#cardOptions input').count() == 8
+                game.locator('#cancelSettings').click()
                 game.locator('#startBtn').click()
+                game.locator('#blessingOverlay .rb-card').first.click()
                 game.locator('#menuOverlay').wait_for(state='hidden')
-                assert game.locator('#playerHpText').inner_text() == '10000 / 10000'
-                assert game.locator('#enemyHpText').inner_text() == '10000 / 10000'
+                assert game.locator('#playerHpText').inner_text() == '15000 / 15000'
+                assert game.locator('#enemyHpText').inner_text() == '15000 / 15000'
                 lion_title = game.locator('[data-type="lion"]').get_attribute('title')
                 assert '攻击 25' in lion_title and '回复 20/秒' in lion_title
                 clusters = frame.evaluate("()=>CandyField.meadowLayout(CandyField.buildGeometry(innerWidth,innerHeight,'"+mode+"')).length")

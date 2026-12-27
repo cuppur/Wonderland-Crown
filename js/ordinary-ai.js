@@ -78,7 +78,7 @@ class OrdinaryCommander {
  choose(game,lane,{buff=false,rush=false,tank=false,exclude=null,support=false}={}){
   const cool=game.cool[this.side],armed=game.potionArmed[this.side];let best=null;
   for(const type of Object.keys(this.rules.units)){
-   if(type===exclude||cool[type]>0||(armed&&armed!==type))continue;
+   if(!game.cardEnabled(type)||type===exclude||cool[type]>0||(armed&&armed!==type))continue;
    const enhanced=armed===type||buff,cost=this.rules.units[type].cost+(buff&&!armed?game.potionCost(this.side):0);
    if(game.coins[this.side]+1e-9<cost)continue;
    let score=this.matchup(type,enhanced,lane)+this.roleBonus(type,enhanced,lane);
@@ -133,12 +133,12 @@ class OrdinaryCommander {
    if(game.useBurst(this.side,burst.lane)){this.phase='burst';this.wave=null;return;}
   }
   if(game.elapsed<3||game.elapsed-this.lastDeploy<2)return;
-  const canBuff=!game.potionArmed[this.side]&&skills.potion<=0&&coins>=game.potionCost(this.side)+10;
+  const canBuff=game.potionEnabled&&!game.potionArmed[this.side]&&skills.potion<=0&&coins>=game.potionCost(this.side)+10;
   if(urgent||pressure){
    this.wave=null;
    // Saving for a clearing burst is safe only if it arrives before the threat.
    if(burst&&burst.value>3.6&&coins<20&&20-coins+2<danger.eta){this.phase='save-burst';return;}
-   if(!game.potionArmed[this.side]&&coins<15&&skills.potion<=Math.max(0,15-coins)&&15-coins+2<danger.eta){this.phase='save-reinforcement';return;}
+   if(game.potionEnabled&&!game.potionArmed[this.side]&&coins<15&&skills.potion<=Math.max(0,15-coins)&&15-coins+2<danger.eta){this.phase='save-reinforcement';return;}
    const plain=this.choose(game,danger),enhanced=canBuff?this.choose(game,danger,{buff:true}):null;
    const pick=enhanced&&(!plain||enhanced.score>plain.score*1.18)?enhanced:plain;
    this.phase='defend';this.deploy(game,danger.lane,pick);return;
@@ -159,7 +159,7 @@ class OrdinaryCommander {
   }
   // Pool enough for a frontliner and a different supporting card. Upgrades
   // never consume the ten coins reserved for the follow-up deployment.
-  const goal=skills.potion<=Math.max(0,25-coins)&&!game.potionArmed[this.side]?25:20;
+  const goal=game.potionEnabled&&skills.potion<=Math.max(0,25-coins)&&!game.potionArmed[this.side]?25:20;
   if(coins<goal){this.phase='save-wave';return;}
   const enhanced=canBuff&&coins>=25,front=this.choose(game,lane,{buff:enhanced,tank:true});
   this.phase='wave-front';

@@ -533,7 +533,7 @@ class RoyalBlessingUI {
   drawThree(forcedTier = null, excludeSelected = true) {
     const taken = excludeSelected ? new Set(this.selected.map((c) => c.id)) : new Set();
     let tier = forcedTier && TIERS[forcedTier] ? forcedTier : rollTier();
-    const remaining = t => CARDS.filter(c=>c.tier===t && !taken.has(c.id));
+    const remaining = t => CARDS.filter(c=>c.tier===t && (!excludeSelected||this.hooks.eligible(c)) && !taken.has(c.id));
     // Both sides pick once per round from the same tier; switch tiers together if exhausted.
     if(remaining(tier).length<3) tier=TIER_ORDER.find(t=>remaining(t).length>=3);
     const pool=remaining(tier);
@@ -585,7 +585,7 @@ class RoyalBlessingUI {
     if (!this.pendingOffer) return;
     const round = this.pendingOffer.round;
     this.grant('player',card,round);
-    const available = CARDS.filter(c => c.tier===card.tier && !this.has('enemy',c.id));
+    const available = CARDS.filter(c => c.tier===card.tier && this.hooks.eligible(c) && !this.has('enemy',c.id));
     const candidates = shuffle(available).slice(0,3);
     // Prefer cards supporting units already deployed by the AI, breaking ties by draw order.
     const choice=this.hooks.chooseEnemy(candidates);

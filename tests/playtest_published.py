@@ -32,7 +32,11 @@ with sync_playwright() as p:
     frame.wait_for_function("document.readyState === 'complete' && typeof MobileEmoji === 'object'", timeout=60000)
     assert game.locator('.mode-option').count() == 1
     page.screenshot(path=str(OUT / 'home-desktop.png'))
+    game.locator('#settingsBtn').click()
+    assert game.locator('#cardOptions input').count() == 8
+    game.locator('#cancelSettings').click()
     game.locator('#startBtn').click()
+    game.locator('#blessingOverlay .rb-card').first.click()
     game.locator('#menuOverlay').wait_for(state='hidden')
     page.wait_for_timeout(2000)
     assert game.locator('#timer').inner_text() not in ('', '5:00')
@@ -43,7 +47,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(250)
     assert float(game.locator('[data-type="snake"] .cool-label').inner_text()) > 0
     page.screenshot(path=str(OUT / 'battle-desktop.png'))
-    report['checks'].append('1920x1080: live homepage, stable UI only, both maps, timer, four cards and deployment')
+    report['checks'].append('1920x1080: live homepage, stable UI only, opening blessing, timer, eight cards and deployment')
     print('[PASS] published desktop starts and deploys', flush=True)
 
     game.locator('#menuBtn').click()
