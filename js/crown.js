@@ -106,7 +106,7 @@ class CrownContest {
   p.moveTo(-.63,.39);p.quadraticCurveTo(0,.52,.63,.39);
   this.path=p;return p;
  }
- updateBanner(inBattle){
+ updateBanner(inBattle,nightmare=false){
   const banner=document.getElementById('crownBanner');
   const show=inBattle&&(this.intro>0||this.remaining>0);
   if(!show){
@@ -116,7 +116,7 @@ class CrownContest {
    }
    return;
   }
-  const team=this.owner==='player'?'蓝方 · 曙光王庭':'红方 · 暮影王庭';
+  const team=this.owner==='player'?'蓝方 · 曙光王庭':nightmare?'红方 · 噩梦王庭':'红方 · 暮影王庭';
   const stage=this.intro>0?'onset':'active';
   const indices=this.awardEffects.length?this.awardEffects:[this.effectIndex];
   const effect=indices.map(i=>this.rules.effects[i]).join(" ＋ ");

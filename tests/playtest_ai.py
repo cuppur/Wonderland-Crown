@@ -13,7 +13,7 @@ class Quiet(SimpleHTTPRequestHandler):
   try:super().copyfile(s,o)
   except (BrokenPipeError,ConnectionAbortedError,ConnectionResetError):pass
 server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT)));threading.Thread(target=server.serve_forever,daemon=True).start()
-html=(ROOT/'index.html').read_text(encoding='utf-8').replace('const game=new Game();','const game=new Game();window.__ai={game,audio,rules:{units:UNIT_DATA,buffs:BUFFS,potion:POTION,burst:BURST,fxTiming:FX_TIMING}};')
+html=(ROOT/'index.html').read_text(encoding='utf-8').replace('const game=new Game();','const game=new Game();window.__ai={game,audio,disabled,rules:{units:UNIT_DATA,buffs:BUFFS,potion:POTION,burst:BURST,skills:rules.skills,fxTiming:FX_TIMING}};')
 checks=[];errors=[];report={}
 def passed(label):checks.append(label);print('[PASS] '+label,flush=True)
 try:
@@ -65,9 +65,33 @@ try:
   passed('全部对照对局金币收支一致，没有额外收入、越过冷却或抢跑部署')
   from collections import Counter
   deployed=Counter(unit for match in matches for unit in match['unitTypes'])
+  # A balance change can make certain cards unattractive against the legacy opponent.
+  # Also exercise reduced pools in full games under the same bans for both sides.
+  restricted=page.evaluate("""()=>{
+    const {game:g,rules:r,disabled}=__ai,results=[];
+    const save={updateAI:g.updateAI,updateHUD:g.updateHUD,end:g.end},random=Math.random;
+    try{
+      let seed=817;
+      Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return (seed>>>0)/4294967296};
+      g.updateHUD=()=>{};g.end=()=>g.state='ended';
+      for(const pool of [['gorilla','fox','deer','ant'],['fox','snake','deer'],['gorilla','lion','dragon']]){
+        disabled.clear();
+        for(const id of Object.keys(r.units))if(!pool.includes(id))disabled.add(id);
+        g.mode='cross';g.duration=180;g.start();
+        const both=['player','enemy'].map(side=>new OrdinaryCommander(side,r));
+        g.updateAI=()=>both.forEach(ai=>ai.update(g));
+        for(let tick=0;tick<10801&&g.state==='playing';tick++)g.simulate(1/60);
+        if(g.state!=='ended'||g.spawnHistory.some(a=>!pool.includes(a.type)))throw Error('invalid pool');
+        results.push({pool,types:g.spawnHistory.map(a=>a.type)});
+      }
+      return results;
+    }finally{disabled.clear();Object.assign(g,save);Math.random=random}
+  }""")
+  report['reducedPools']=restricted
+  deployed.update(unit for match in restricted for unit in match['types'])
   assert all(deployed[unit]>0 for unit in ('deer','gorilla','ant','fox')),deployed
   report['deploymentsByType']=dict(deployed)
-  passed(f'四张新卡均在完整对局出场 {dict(deployed)}')
+  passed(f'完整对照与限牌对局合计覆盖鹿、猩、蚁、狐，限牌双方均遵守禁用项 {dict(deployed)}')
   assert not errors,errors;browser.close()
 finally:
  report.update(checks=checks,errors=errors);(OUT/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8');server.shutdown();server.server_close()

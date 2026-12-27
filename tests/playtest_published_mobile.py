@@ -66,20 +66,28 @@ try:
                 options['user_agent'] = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36'
             browser = engine.launch(headless=True, **network)
             context = browser.new_context(**options)
-            for mode in ['cross']:
+            mode = 'cross'
+            for difficulty in ['nightmare', 'ordinary']:
                 page, events = open_page(context)
                 game = page.frame_locator('iframe[title="奇境王冠"]')
-                game.locator('#startBtn').wait_for(timeout=60000)
+                game.locator('#startBtn:enabled').wait_for(timeout=60000)
                 frame = next(f for f in page.frames if f.url == args.game_url)
                 frame.wait_for_function("document.readyState==='complete' && typeof CandyField==='object' && typeof MobileEmoji==='object'", timeout=60000)
                 assert game.locator('.mode-option').count() == 1
-                game.locator(f'[data-mode="{mode}"]').click()
-                game.locator('#settingsBtn').click()
+                assert game.locator(f'[data-mode="{mode}"]').get_attribute('aria-pressed') == 'true'
+                def press(selector):
+                    el = game.locator(selector).first
+                    el.click() if name == 'desktop' else el.tap()
+                press('#settingsBtn')
+                game.locator('#settings[open]').wait_for(timeout=10000)
                 assert game.locator('#cardOptions input').count() == 8
-                game.locator('#cancelSettings').click()
-                game.locator('#startBtn').click()
-                game.locator('#blessingOverlay .rb-card').first.click()
+                press('#cancelSettings')
+                press(f'[data-difficulty="{difficulty}"]')
+                assert game.locator(f'[data-difficulty="{difficulty}"]').get_attribute('aria-pressed') == 'true'
+                press('#startBtn')
+                press('#blessingOverlay .rb-card')
                 game.locator('#menuOverlay').wait_for(state='hidden')
+                assert game.locator('#enemyHud .hud-title').inner_text() == ('噩梦王庭' if difficulty == 'nightmare' else '暮影王庭')
                 assert game.locator('#playerHpText').inner_text() == '15000 / 15000'
                 assert game.locator('#enemyHpText').inner_text() == '15000 / 15000'
                 lion_title = game.locator('[data-type="lion"]').get_attribute('title')
@@ -101,12 +109,14 @@ try:
                 # The public UI refreshes the cooldown on the next animation frame.
                 frame.wait_for_function("Number(document.querySelector('[data-type=\"snake\"] .cool-label').textContent)>0", timeout=10000)
                 assert float(game.locator('[data-type="snake"] .cool-label').inner_text()) > 0
-                png = page.screenshot(path=str(OUT / f'{name}-{mode}.png'))
+                frame.wait_for_function("()=>{const clock=document.querySelector('#timer').textContent;return clock.startsWith('04:')&&Number(clock.slice(-2))<=55}", timeout=15000)
+                png = page.screenshot(path=str(OUT / f'{name}-{mode}-{difficulty}.png'))
                 cream = visible_field(png)
                 backing = frame.evaluate("()=>{const c=document.getElementById('gameCanvas');return {dpr:c.width/c.clientWidth,pixels:c.width*c.height};}")
                 if name != 'desktop':
                     assert 2 <= backing['dpr'] <= 2.51 and backing['pixels'] <= 2205000, backing
                 assert frame.evaluate('typeof OrdinaryCommander') == 'function'
+                assert frame.evaluate('typeof NightmareCommander') == 'function'
                 if name != 'desktop':
                     # Headless Chromium cannot resize an OS window while fullscreen.
                     page.evaluate("async()=>{if(document.fullscreenElement)await document.exitFullscreen();}")
@@ -132,8 +142,8 @@ try:
                 if not game.locator('#topButtons').is_visible():
                     game.locator('#menuBtn').click()
                 assert game.locator('#topButtons').is_visible()
-                report['checks'].append({'browser':name,'map':mode,'creamPixels':cream,'backing':backing,'timerContinues':True,'deployment':True,'hardAI':True,'rotationPause':name!='desktop','latestBalance':True,'meadowClusters':clusters})
-                print(f'[PASS] published {name}/{mode}: battlefield pixels, timer, deployment, transition recovery and menu', flush=True)
+                report['checks'].append({'browser':name,'map':mode,'creamPixels':cream,'backing':backing,'timerContinues':True,'deployment':True,'difficulty':difficulty,'rotationPause':name!='desktop','latestBalance':True,'meadowClusters':clusters})
+                print(f'[PASS] published {name}/{mode}/{difficulty}: battlefield pixels, timer, deployment, transition recovery and menu', flush=True)
                 page.close()
                 for key in events:
                     report[key].extend(events[key])
@@ -156,6 +166,6 @@ try:
             request.dispose()
         assert not report['pageErrors'] and not report['consoleErrors'] and not report['badResources'], report
         report['passed'] = True
-        print('[PASS] six public browser/map scenarios; no uncaught errors or failed game resources', flush=True)
+        print('[PASS] six public browser/difficulty scenarios; no uncaught errors or failed game resources', flush=True)
 finally:
     (OUT/'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')

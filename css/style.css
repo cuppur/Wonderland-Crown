@@ -127,7 +127,7 @@ button:focus-visible,select:focus-visible,.mode-option:focus-visible{outline:3px
 #menuOverlay :is(.logo,#startBtn,.menu-row,.tips){grid-column:1/-1}
 .mode-grid{display:grid}
 .mode-option{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;cursor:pointer}
-.map-thumb{display:block;width:100%;height:clamp(62px,8rem,142px);object-fit:cover;border-radius:.8rem;border:2px solid #9cc771}
+.map-thumb{display:block;width:100%;height:clamp(80px,10rem,178px);object-fit:cover;border-radius:.8rem;border:2px solid #9cc771}
 .mode-option b{display:block;text-align:center;font-size:max(14px,1.25rem)}
 .mode-option span{font-size:max(10px,.88rem);opacity:.82}
 #startBtn{background:linear-gradient(#ffea85,#ffbc42);border-color:#df9130;border-radius:.64em;box-shadow:inset 0 .09em #fff7c6,0 .16em #bd702e;color:#733a14;font-size:clamp(22px,2.25rem,40px);letter-spacing:.14em;padding:.38em 0;font-weight:1000}
@@ -136,6 +136,12 @@ button:focus-visible,select:focus-visible,.mode-option:focus-visible{outline:3px
 #menuOverlay .secondary{white-space:nowrap;background:#fff8ed;border:1px solid #ddb98e;box-shadow:0 2px #dab589;color:#805132;padding:.6em .2em;font-size:clamp(12px,1rem,18px)}
 .menu-row{display:flex;align-items:center;justify-content:center;gap:.8rem;margin:.8rem 0;font-size:max(11px,1.1rem)}
 .duration-picker{--progress:40%;--gem:clamp(28px,2.35rem,40px);--tint:#397ba0;--light:#a4e5ee;display:flex;flex-direction:column;justify-content:space-evenly;text-align:left;color:#674930;font-weight:800;border:1px solid #e0c3a0;border-radius:1rem;padding:.45rem .72rem .35rem;background:linear-gradient(145deg,#fff9ef,#f7e7d3);box-shadow:inset 0 1px #fff}
+/* Difficulty stays alongside match duration; only the primary action uses gold. */
+.difficulty{display:grid;grid-template-columns:auto 1fr 1fr;align-items:center;gap:.6em;font-size:clamp(13px,1.06rem,18px);border-top:1px solid #e5ceb1;padding-top:.55em;margin:.45em 0 .18em}
+.difficulty button{padding:.32em .6em;min-height:30px;font:inherit;color:#805c46;background:#fffbf2;border:1px solid #dec6a7;border-radius:.78em}
+.difficulty button[aria-pressed="true"]{background:#d5efff;border-color:#5dadd9;color:#235f8b;box-shadow:inset 0 1px #fff,0 2px #68a6c6}
+.difficulty button[aria-pressed="true"]::before{content:"✓";margin-right:.4em}
+.difficulty [data-difficulty="nightmare"][aria-pressed="true"]{color:#fff5ff;background:linear-gradient(#805eaa,#573776);border-color:#694087;box-shadow:inset 0 1px #ab8bd7,0 2px #44265d}
 .duration-picker.unlimited{--tint:#784798;--light:#ecc6ff}
 .duration-heading{display:flex;align-items:center;justify-content:space-between;font-size:clamp(13px,1.06rem,18px)}
 .duration-heading output{padding:.15em .75em;border:1px solid var(--tint);border-radius:1em;background:#fffcf4;color:var(--tint);font-variant-numeric:tabular-nums}
@@ -219,6 +225,10 @@ button:focus-visible,select:focus-visible,.mode-option:focus-visible{outline:3px
  #cardOptions label{flex-direction:row;gap:.35em}
 }
 
+@media(max-height:375px){
+ .difficulty{padding-top:.25em;margin:.25em 0 .1em}
+ #menuOverlay .tips{display:none}
+}
 @media(max-width:560px){
  #menuOverlay .menu-panel{grid-template-columns:1fr}
  .mode-option span,#menuOverlay .tips{display:none}

@@ -82,6 +82,10 @@ assert len(rules["units"]) == 8 and rules["units"].keys() == rules["buffs"].keys
 assert 'data-mode="straight"' not in html_source and 'data-mode="cross"' in html_source
 assert [d["regen"] for d in rules["units"].values()] == [10,20,30,20,10,20,10,15]
 required = {
+    "噩梦 AI 模块": './js/nightmare-ai.js?',
+    "噩梦黑雾模块": './js/night-mist.js?',
+    "噩梦仅限人机": "this.nightmare=!this.isTestMatch&&difficulty==='nightmare'",
+    "黑雾只绘制敌方": "const mist=this.nightmare&&u.side==='enemy'",
     "程序背景缓存": "this.staticBg=CandyField.background(this.field,renderDpr())",
     "轻度透视": ".8+.2*(y-F.ys[0])/(F.ys[2]-F.ys[0])",
     "输入反投影": "return CandyField.unproject(game.field",
@@ -94,7 +98,7 @@ required = {
     "统一 HUD 尺度": "document.documentElement.style.fontSize=f.u+'px'",
     "两地图缩略图": 'class="map-thumb"',
     "游戏标题": "<title>奇境王冠</title>",
-    "外部样式入口": '<link rel="stylesheet" href="./css/style.css?v=gate-1" />',
+    "外部样式入口": '<link rel="stylesheet" href="./css/style.css?v=nightmare-1" />',
     '固定手机 Emoji 绘制': 'MobileEmoji.draw(ctx,UNIT_ICONS[u.type],0,0)',
     '固定手机 Emoji 图集': '../assets/emoji/mobile-emoji-atlas.png?v=20261128-phone2',
     "报告移除建议费用": "<th>每金币价值</th></tr>",
@@ -182,7 +186,7 @@ required = {
     "触摸开始支持": "addEventListener('touchstart'",
     "触摸拖动支持": "addEventListener('touchmove'",
     "触摸结束支持": "addEventListener('touchend'",
-    "首次触摸自动进入横屏全屏": "document.addEventListener('pointerdown',e=>{if(mobilePerformanceMode&&!e.target.closest('#settingsBtn,#settings'))enterMobileMode()",
+    "首次触摸自动进入横屏全屏": "document.addEventListener('pointerdown',e=>{if(mobilePerformanceMode&&!e.target.closest('#settingsBtn,#settings,[data-difficulty]'))enterMobileMode()",
     "报告固定底部返回区": "class=\"report-footer\"",
     "报告移动端公式折叠": "$('#reportFormula').open=!mobilePerformanceMode",
     "报告触摸滚动区": "html.mobile-device .report-content",

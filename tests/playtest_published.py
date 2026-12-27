@@ -27,7 +27,7 @@ with sync_playwright() as p:
     page.on('response', lambda response: report['badResources'].append({'url': response.url, 'status': response.status}) if response.url.startswith(game_base) and response.status >= 400 else None)
     page.goto(args.url, wait_until='domcontentloaded', timeout=60000)
     game = page.frame_locator('iframe[title="奇境王冠"]')
-    game.locator('#startBtn').wait_for(timeout=45000)
+    game.locator('#startBtn:enabled').wait_for(timeout=45000)
     frame = next(f for f in page.frames if f.url == args.game_url)
     frame.wait_for_function("document.readyState === 'complete' && typeof MobileEmoji === 'object'", timeout=60000)
     assert game.locator('.mode-option').count() == 1
@@ -35,11 +35,13 @@ with sync_playwright() as p:
     game.locator('#settingsBtn').click()
     assert game.locator('#cardOptions input').count() == 8
     game.locator('#cancelSettings').click()
+    game.locator('[data-difficulty=nightmare]').click()
+    assert game.locator('[data-difficulty=nightmare]').get_attribute('aria-pressed') == 'true'
     game.locator('#startBtn').click()
     game.locator('#blessingOverlay .rb-card').first.click()
     game.locator('#menuOverlay').wait_for(state='hidden')
-    page.wait_for_timeout(2000)
-    assert game.locator('#timer').inner_text() not in ('', '5:00')
+    frame.wait_for_function("()=>{const clock=document.querySelector('#timer').textContent;return clock.startsWith('04:')&&Number(clock.slice(-2))<=56}", timeout=15000)
+    assert game.locator('#enemyHud .hud-title').inner_text() == '噩梦王庭'
     assert game.locator('.card').count() == 8
     game.locator('[data-type="snake"]').click()
     point = frame.evaluate("() => { const f=CandyField.buildGeometry(innerWidth,innerHeight,'cross'),p=f.paths[1].at(.75); return CandyField.project(f,p.x,p.y); }")
@@ -47,7 +49,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(250)
     assert float(game.locator('[data-type="snake"] .cool-label').inner_text()) > 0
     page.screenshot(path=str(OUT / 'battle-desktop.png'))
-    report['checks'].append('1920x1080: live homepage, stable UI only, opening blessing, timer, eight cards and deployment')
+    report['checks'].append('1920x1080: live homepage, nightmare, opening blessing, timer, eight cards and deployment')
     print('[PASS] published desktop starts and deploys', flush=True)
 
     game.locator('#menuBtn').click()
@@ -67,7 +69,8 @@ with sync_playwright() as p:
     print('[PASS] published phone layout and system menu', flush=True)
     assert not report['pageErrors'] and not report['consoleErrors'] and not report['badResources'], report
     report['resources'] = []
-    for name in ['index.html', 'css/style.css', 'js/candy-field.js', 'js/ordinary-ai.js', 'js/mobile-emoji.js', 'assets/emoji/mobile-emoji-atlas.png']:
+    for name in ['index.html', 'css/style.css', 'js/candy-field.js', 'js/ordinary-ai.js', 'js/nightmare-ai.js',
+                 'js/night-mist.js', 'js/mobile-emoji.js', 'assets/data/game-rules.json', 'assets/emoji/mobile-emoji-atlas.png']:
         response = page.request.get(urljoin(game_base, name), timeout=60000)
         expected = subprocess.run(['git', 'show', 'UI:' + name], cwd=ROOT, check=True, capture_output=True).stdout
         matches = response.status == 200 and hashlib.sha256(response.body()).digest() == hashlib.sha256(expected).digest()
@@ -78,7 +81,7 @@ with sync_playwright() as p:
     legacy = browser.new_page()
     legacy.goto(urljoin(args.url, '/game/index.html'), wait_until='domcontentloaded', timeout=60000)
     legacy.wait_for_url(args.game_url, timeout=30000)
-    legacy.locator('#startBtn').wait_for(timeout=30000)
+    legacy.locator('#startBtn:enabled').wait_for(timeout=30000)
     report['checks'].append('the previous public game address redirects to the playable game')
     print('[PASS] published fullscreen and legacy redirect', flush=True)
     report['passed'] = True

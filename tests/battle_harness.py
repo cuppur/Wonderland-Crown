@@ -15,6 +15,13 @@ class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def copyfile(self, source, outputfile):
+        try:
+            super().copyfile(source, outputfile)
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            # WebKit can cancel buffered audio when a page closes.
+            pass
+
 
 @contextmanager
 def battle_page(width=1920, height=1080, *, touch=False, engine='chromium'):
