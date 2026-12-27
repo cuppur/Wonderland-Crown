@@ -9,7 +9,7 @@
 <title>奇境王冠</title>
 <!-- UI decision: pastel fairy-tale HUD with cards/coins below, tactics at lower left, and all controls outside the road-safe battle zone. -->
 <link rel="stylesheet" href="./css/style.css?v=gate-1" />
-<link rel="stylesheet" href="./css/blessing.css?v=blessings-20261227" />
+<link rel="stylesheet" href="./css/blessing.css?v=blessings-20261227-2" />
 <link rel="preload" as="image" href="./assets/emoji/mobile-emoji-atlas.png?v=20261128-phone2" />
 </head>
 <body>
@@ -160,16 +160,16 @@
   </div>
   <div id="mobileGate" aria-live="polite"><div class="mobile-gate-card"><strong>请旋转手机至横屏体验</strong><p>横屏后可完整显示三路战场和触控卡牌。</p><button id="mobileEnterBtn" type="button">进入横屏模式</button></div></div>
 </div>
- <script src="./js/crown.js?v=gate-20261227"></script>
-<script src="./js/offline-rules.js?v=20261227"></script>
+ <script src="./js/crown.js?v=gate-20261227-2"></script>
+<script src="./js/offline-rules.js?v=20261227-2"></script>
 <script src="./js/candy-field.js?v=crown3"></script>
-<script src="./js/ordinary-ai.js?v=blessings-20261227"></script>
+<script src="./js/ordinary-ai.js?v=blessings-20261227-2"></script>
 <script src="./js/mobile-emoji.js?v=20261128-phone2"></script>
-<script src="./js/blessing.js?v=blessings-20261227"></script>
+<script src="./js/blessing.js?v=blessings-20261227-2"></script>
 <script>
 (async () => {
 'use strict';
-const rules = location.protocol === 'file:' ? window.offlineGameRules : await fetch('./assets/data/game-rules.json?v=20261227').then(r => {if (!r.ok) throw Error('规则加载失败'); return r.json()});
+const rules = location.protocol === 'file:' ? window.offlineGameRules : await fetch('./assets/data/game-rules.json?v=20261227-2').then(r => {if (!r.ok) throw Error('规则加载失败'); return r.json()});
 let W=1280,H=720;
 const MOBILE_INFO={android:/Android/i.test(navigator.userAgent),ios:/iPhone|iPad|iPod/i.test(navigator.userAgent),coarse:matchMedia('(pointer:coarse)').matches,narrow:Math.min(screen.width,screen.height)<=600,handsetViewport:Math.min(innerWidth,innerHeight)<=430&&Math.max(innerWidth,innerHeight)<=950};
 const mobilePerformanceMode=MOBILE_INFO.android||MOBILE_INFO.ios||(MOBILE_INFO.coarse&&MOBILE_INFO.narrow)||MOBILE_INFO.handsetViewport;
@@ -542,7 +542,7 @@ class Game{
     if(patients.length&&u.healClock<=0){
      u.healClock=1;
      for(const patient of patients){
-      this.heal(patient,rules.skills.deer.heal);
+      this.heal(patient,rules.skills.deer.heal*(u.buff?.healRate||1));
       this.fx.push({kind:'healing',source:u,target:patient,x:patient.x,y:patient.y,t:.6,max:.6});
      }
     }
@@ -592,7 +592,7 @@ class Game{
   }
  }
  resolveUnitHit(u,v,amount,siege){if(v.dead||v.host)return;
-  const ratio=u.type==='gorilla'&&this.has(u.side,'gorilla_undying')?1-u.hp/u.maxHp:0;
+  const ratio=u.type==='gorilla'&&this.has(u.side,'gorilla_undying')?(1-u.hp/u.maxHp)*rules.blessing.undyingDrain:0;
   const dealt=v.kind==='tower'?this.damageTower(v,amount,u,siege):this.damage(v,amount,u,'attack',true);
   if(ratio>0)this.heal(u,dealt*ratio);
   if(v.kind==='tower')return;

@@ -41,8 +41,8 @@
   near(v.stun,2);const t=v.t,hp=u.hp;v.attackClock=0;g.updateUnits(.5);near(v.t,t);near(u.hp,hp);
   setup('dragon_eternal_flame');u=unit('dragon');v=unit('elephant',foe);g.resolveUnitHit(u,v,0);expect(v.burn===Infinity);near(v.burnDps,rules.skills.dragon.damage+v.maxHp*.02);
   setup('deer_revival');let deer=unit('deer'),host=unit('elephant');g.updateUnits(1/60);expect(deer.host===host);near(hurt(deer,100),0);hurt(host,1e6);near(hurt(deer,100),100);
-  setup('gorilla_undying');u=unit('gorilla');u.hp=u.maxHp*.5;v=unit('lion',foe);v.hp=20;g.resolveUnitHit(u,v,200);near(u.hp,u.maxHp*.5+10);
-  let before=u.hp;g.resolveUnitHit(u,g.towers[foe],100);near(u.hp-before,100*(1-before/u.maxHp));
+  setup('gorilla_undying');u=unit('gorilla');u.hp=u.maxHp*.5;v=unit('lion',foe);v.hp=20;g.resolveUnitHit(u,v,200);near(u.hp,u.maxHp*.5+5);
+  let before=u.hp;g.resolveUnitHit(u,g.towers[foe],100);near(u.hp-before,100*.5*(1-before/u.maxHp));
   setup('ant_sacrifice');g.deploy(side,'ant',1);const squad=g.units.slice();hurt(squad[0],1e6);near(hurt(squad[1],20),19);g.updateUnits(.1);near(squad[1].moveRate,1.05);
   setup('fox_thousand_shadows');u=unit('fox');u.foxRest=5;v=unit('lion',foe);g.resolveUnitHit(u,v,1e6);near(u.foxRest,0);
   u.foxRest=5;v=unit('lion',foe);g.resolveUnitHit(u,v,1);hurt(v,1e6);near(u.foxRest,0);

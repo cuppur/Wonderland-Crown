@@ -68,10 +68,10 @@ try:
           check(g.units.length===10 && g.units.every(u=>u.buffed),'enhanced swarm');
           g.start();const deer=unit('player','deer',.5), ally=unit('player','lion',.5), enemy=unit('enemy','lion',.51);
           ally.hp=100;enemy.attackClock=10;deer.attackClock=0;ally.attackClock=10;g.units=[deer,ally,enemy];g.updateUnits(0);
-          check(ally.hp===140 && enemy.hp===690,'parallel healing and attack');
+          check(ally.hp===130 && enemy.hp===690,'parallel healing and attack');
           g.start();const healer=unit('player','deer',.5),near=unit('player','lion',.53),second=unit('player','lion',.56),far=unit('player','lion',.85);
           g.buffUnit(healer);near.hp=100;second.hp=200;far.hp=250;healer.hp=300;g.units=[healer,near,second,far];g.updateUnits(0);
-          check(near.hp===140&&second.hp===240&&far.hp===250&&healer.hp===300,'enhanced deer heals all injured allies in range');
+          check(near.hp===145&&second.hp===245&&far.hp===250&&healer.hp===300,'enhanced deer heals all injured allies in range');
           check(g.towers.player.damage===200&&g.towers.enemy.damage===200,'new guard cannon damage');
           g.start();const fox=unit('player','fox',.5), target=unit('enemy','lion',.51);
           g.units=[fox,target];g.updateUnits(0);check(g.units.length===3 && g.units[2].foxRest===5 && g.units[2].firstHit===3,'clone inherits lockout');

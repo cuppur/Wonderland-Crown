@@ -70,7 +70,7 @@
       "regen": 10,
       "size": 26,
       "role": "牧师",
-      "special": "同时普攻与治疗，每秒治疗40生命，强化后治疗范围内多名友军",
+      "special": "同时普攻与治疗，每秒治疗30生命，强化后为范围内每名受伤友军治疗45生命",
       "cost": 10,
       "cooldown": 5,
       "aoe": false
@@ -162,7 +162,8 @@
       "speed": 2,
       "attackSpeed": 1,
       "regen": 1,
-      "groupHeal": true
+      "groupHeal": true,
+      "healRate": 1.5
     },
     "gorilla": {
       "hp": 2,
@@ -206,7 +207,7 @@
       "duration": 3
     },
     "deer": {
-      "heal": 40
+      "heal": 30
     },
     "gorilla": {
       "rage": 1
@@ -260,6 +261,7 @@
     ]
   },
   "blessing": {
+    "undyingDrain": 0.5,
     "reviveHpRatio": 0.4,
     "starfall": {
       "period": 10,
