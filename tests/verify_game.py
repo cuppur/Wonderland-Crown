@@ -16,7 +16,7 @@ STYLE = ROOT / "css" / "style.css"
 TABLE_DIR = ROOT / "单位属性表"
 EXPECTED_TABLE = "20261209.xlsx"
 EXPECTED_TABLE_SHA256 = {
-    "B79FD3C92D5E853FC348FDD0ECCA66C291B6B340145C466F72F7D98BF0F4363E",
+    "4AAED902E6B422EFA42D0740CB23D474BA638218403CD79B971B5C27F24B7533",
 }
 
 
@@ -64,6 +64,7 @@ offline = (ROOT / "js/offline-rules.js").read_text(encoding="utf-8").split("wind
 assert rules == json.loads(offline.strip().removesuffix(";")), "Run python tools/sync_offline_rules.py"
 assert rules["wall"] == 15000 and rules["units"]["deer"]["range"] == 130 and rules["skills"]["deer"]["heal"] == 30
 assert rules["buffs"]["deer"]["healRate"] == 1.5 and rules["blessing"]["undyingDrain"] == 0.5
+assert rules["units"]["gorilla"]["speed"] == 40 and rules["units"]["gorilla"]["interval"] == 0.6
 assert rules["buffs"]["deer"]["groupHeal"] and rules["guard"]["damage"] == 200
 assert "广场花砖" not in (ROOT / "js/candy-field.js").read_text(encoding="utf-8")
 assert "count" not in rules["buffs"]["fox"] and rules["buffs"]["fox"]["firstHit"] == 6
